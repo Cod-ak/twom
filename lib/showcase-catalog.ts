@@ -1,4 +1,5 @@
 import { Product } from "@/lib/types";
+import { normalizeCategory } from "./categories";
 
 export interface ShowcaseItem extends Product {
   originalPrice?: number; // in Kobo (for strikethrough sale display)
@@ -328,7 +329,21 @@ const SHOWCASE_GROUPS: Array<{
 }> = [
   {
     tabKeywords: ["apparel", "clothing", "fit", "piece"],
-    productMatchers: ["tee", "tank", "pant", "trouser", "hoodie", "shirt", "suit", "jacket", "anime"],
+    productMatchers: [
+      "tee",
+      "tank",
+      "pant",
+      "trouser",
+      "hoodie",
+      "sweat",
+      "shirt",
+      "jacket",
+      "short",
+      "native",
+      "suit",
+      "lsid",
+      "demon",
+    ],
     items: [...SAMPLE_TEES, ...SAMPLE_PANTS],
   },
   {
@@ -337,8 +352,8 @@ const SHOWCASE_GROUPS: Array<{
     items: SAMPLE_TEES,
   },
   {
-    tabKeywords: ["pant"],
-    productMatchers: ["pant", "trouser"],
+    tabKeywords: ["pant", "short"],
+    productMatchers: ["pant", "trouser", "short"],
     items: SAMPLE_PANTS,
   },
   {
@@ -347,24 +362,29 @@ const SHOWCASE_GROUPS: Array<{
     items: SAMPLE_HOODIES,
   },
   {
-    tabKeywords: ["accessor"],
-    productMatchers: ["accessor", "bag", "cap", "hat"],
+    tabKeywords: ["accessor", "cap", "rug"],
+    productMatchers: ["accessor", "bag", "cap", "hat", "rug"],
     items: SAMPLE_ACCESSORIES,
   },
   {
-    tabKeywords: ["shirt"],
-    productMatchers: ["shirt"],
+    tabKeywords: ["shirt", "jacket"],
+    productMatchers: ["shirt", "jacket"],
     items: SAMPLE_SHIRTS,
   },
   {
-    tabKeywords: ["anime"],
-    productMatchers: ["anime"],
+    tabKeywords: ["anime", "lsid", "demon"],
+    productMatchers: ["anime", "lsid", "demon"],
     items: SAMPLE_ANIME,
   },
 ];
 
-export const SHOWCASE_SAMPLES: ShowcaseItem[] = SHOWCASE_GROUPS.flatMap(
-  (group) => group.items,
+export const SHOWCASE_SAMPLES: ShowcaseItem[] = Array.from(
+  new Map(
+    SHOWCASE_GROUPS.flatMap((group) => group.items).map((item) => [
+      item.id,
+      item,
+    ]),
+  ).values(),
 );
 
 /** Match a DB product's category against a showcase tab or category query. */
@@ -372,8 +392,8 @@ export function matchesCategoryTab(
   productCategory: string | null | undefined,
   tabOrCategory: string,
 ): boolean {
-  const target = tabOrCategory.toLowerCase();
-  const cat = productCategory?.toLowerCase() || "";
+  const target = normalizeCategory(tabOrCategory).toLowerCase();
+  const cat = normalizeCategory(productCategory).toLowerCase();
 
   const group = SHOWCASE_GROUPS.find((g) =>
     g.tabKeywords.some((kw) => target.includes(kw)),

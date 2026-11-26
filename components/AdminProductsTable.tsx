@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Product } from "@/lib/types";
+import { PRODUCT_CATEGORIES, Product } from "@/lib/types";
+import { normalizeCategory } from "@/lib/categories";
 import { formatNaira } from "@/lib/utils";
 import {
   toggleProductActive,
@@ -43,6 +44,7 @@ export default function AdminProductsTable({
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<ProductFilterTab>("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [isPending, startTransition] = useTransition();
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [featuringId, setFeaturingId] = useState<string | null>(null);
@@ -71,6 +73,13 @@ export default function AdminProductsTable({
         case "all":
         default:
           break;
+      }
+
+      if (
+        categoryFilter !== "all" &&
+        normalizeCategory(p.category) !== categoryFilter
+      ) {
+        return false;
       }
 
       if (search.trim()) {
@@ -195,6 +204,20 @@ export default function AdminProductsTable({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter by category"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="px-3 py-1.5 text-xs uppercase tracking-wider rounded-lg font-medium bg-white text-zinc-700 border border-zinc-200 hover:border-black focus:outline-none focus:border-black cursor-pointer"
+          >
+            <option value="all">All Categories</option>
+            {PRODUCT_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+
           {FILTER_TABS.map((tab) => {
             const countLabel =
               tab.id === "banners"

@@ -1,14 +1,16 @@
 export const PRODUCT_CATEGORIES = [
-  "Tees & Tanks",
+  "Tees",
   "Pants",
-  "Hoodies",
-  "Accessories",
   "Shirts",
-  "Anime",
-  "Outerwear",
-  "Tailoring",
-  "Essentials",
-  "Knitwear",
+  "Jackets",
+  "Caps",
+  "Rugs",
+  "Sweatshirts",
+  "Hoodies",
+  "Shorts",
+  "Native Wears",
+  "LSID Collection",
+  "Demon Caster Collection",
 ] as const;
 
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];

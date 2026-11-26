@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import Image from "next/image";
 import { PRODUCT_CATEGORIES, type Product } from "@/lib/types";
+import { normalizeCategory } from "@/lib/categories";
 import { compressImages } from "@/lib/compress-image";
 import { formatNaira } from "@/lib/utils";
 
@@ -246,7 +247,7 @@ export default function BreakdownRowEditor({
           </label>
           <select
             required
-            value={row.category}
+            value={normalizeCategory(row.category)}
             onChange={(e) => onChange(row.clientKey, { category: e.target.value })}
             className="w-full p-2.5 text-sm border border-zinc-300 rounded-lg focus:outline-none focus:border-black bg-white cursor-pointer"
           >

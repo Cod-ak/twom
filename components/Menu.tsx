@@ -461,17 +461,26 @@ export default function Menu() {
           <Link href="/products" onClick={toggleMenu}>
             Shop Collection
           </Link>
-          <Link href="/products?category=Outerwear" onClick={toggleMenu}>
-            Outerwear
+          <Link href="/products?category=LSID%20Collection" onClick={toggleMenu}>
+            LSID Collection
           </Link>
-          <Link href="/products?category=Tailoring" onClick={toggleMenu}>
-            Tailoring
+          <Link
+            href="/products?category=Demon%20Caster%20Collection"
+            onClick={toggleMenu}
+          >
+            Demon Caster
           </Link>
-          <Link href="/products?category=Knitwear" onClick={toggleMenu}>
-            Knitwear
+          <Link href="/products?category=Tees" onClick={toggleMenu}>
+            Tees
           </Link>
-          <Link href="/products?category=Essentials" onClick={toggleMenu}>
-            Essentials
+          <Link href="/products?category=Hoodies" onClick={toggleMenu}>
+            Hoodies
+          </Link>
+          <Link href="/products?category=Native%20Wears" onClick={toggleMenu}>
+            Native Wears
+          </Link>
+          <Link href="/products?category=Accessories" onClick={toggleMenu}>
+            Accessories
           </Link>
           <button
             type="button"

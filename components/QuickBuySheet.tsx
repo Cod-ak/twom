@@ -10,8 +10,14 @@ import { useUIStore } from "@/lib/ui-store";
 import { useCartStore } from "@/lib/store";
 import { formatNaira } from "@/lib/utils";
 import { useScrollLock } from "@/lib/scroll-lock";
-
-const SIZES = ["XS", "S", "M", "L", "XL", "XXL"] as const;
+import {
+  FIT_OPTIONS,
+  type FitOption,
+  getCategorySizingConfig,
+  formatCartSizeLabel,
+  buildVariantSku,
+} from "@/lib/sizing";
+import SizeChartTable from "@/components/SizeChartTable";
 
 export default function QuickBuySheet() {
   const pathname = usePathname();
@@ -20,6 +26,7 @@ export default function QuickBuySheet() {
     useUIStore();
   const addItem = useCartStore((state) => state.addItem);
 
+  const [selectedFit, setSelectedFit] = useState<FitOption>("Regular Fit");
   const [selectedSize, setSelectedSize] = useState<string>("S");
   const [showSizeChart, setShowSizeChart] = useState(false);
 
@@ -98,14 +105,23 @@ export default function QuickBuySheet() {
 
   if (!mounted || !shouldRender || !quickBuyProduct) return null;
 
+  const sizingConfig = getCategorySizingConfig(quickBuyProduct.category);
+  const effectiveSize = sizingConfig.sizes.includes(selectedSize)
+    ? selectedSize
+    : sizingConfig.defaultSize;
+  const effectiveFit = sizingConfig.supportsFit ? selectedFit : null;
+
   const isLogoPlaceholder =
     !quickBuyProduct.image_url ||
     quickBuyProduct.image_url.includes("TWOM.png") ||
     quickBuyProduct.image_url.includes("Twom.png");
 
   const handleAddToCart = () => {
-    // 1. Add product to cart with chosen size
-    addItem(quickBuyProduct, selectedSize);
+    // 1. Add product to cart with chosen size & fit
+    addItem(
+      quickBuyProduct,
+      formatCartSizeLabel(effectiveSize, effectiveFit),
+    );
 
     // 2. Close quick buy sheet
     closeQuickBuy();
@@ -114,7 +130,12 @@ export default function QuickBuySheet() {
     openCart();
   };
 
-  const dynamicSku = `${quickBuyProduct.sku || "TWOM"}-${selectedSize}`;
+  const dynamicSku = buildVariantSku(
+    quickBuyProduct.sku,
+    quickBuyProduct.category,
+    effectiveSize,
+    effectiveFit,
+  );
 
   return (
     <div
@@ -215,43 +236,69 @@ export default function QuickBuySheet() {
           <span>In stock, limited in some sizes</span>
         </div>
 
-        {/* Size Selection Grid */}
+        {/* Fit & Size Selection Grid */}
         <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs uppercase tracking-wider text-zinc-600 font-medium">
-              Size: <strong className="text-black font-bold font-mono">{selectedSize}</strong>
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setShowSizeChart((prev) => !prev)}
-              className="text-[11px] font-nippo italic uppercase font-bold tracking-wider text-black underline underline-offset-4 hover:opacity-75 transition-opacity cursor-pointer"
-            >
-              Size Chart
-            </button>
-          </div>
-
-          {/* Size Chart Quick Helper */}
-          {showSizeChart && (
-            <div className="p-3 bg-zinc-50 border border-zinc-200 text-xs text-zinc-600 flex flex-col gap-1.5 font-mono">
-              <div className="flex justify-between font-bold text-black border-b border-zinc-200 pb-1">
-                <span>Size</span>
-                <span>Chest (in)</span>
-                <span>Length (in)</span>
+          {sizingConfig.supportsFit && (
+            <div className="flex flex-col gap-2">
+              <span className="text-xs uppercase tracking-wider text-zinc-600 font-medium">
+                Fit: <strong className="text-black font-bold font-mono">{selectedFit}</strong>
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                {FIT_OPTIONS.map((fit) => {
+                  const isSelected = selectedFit === fit;
+                  return (
+                    <button
+                      key={fit}
+                      type="button"
+                      onClick={() => setSelectedFit(fit)}
+                      className={`h-10 rounded-lg font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                        isSelected
+                          ? "bg-black text-white shadow-xs"
+                          : "bg-white text-zinc-900 border border-zinc-200 hover:border-black"
+                      }`}
+                    >
+                      {fit}
+                    </button>
+                  );
+                })}
               </div>
-              <div className="flex justify-between"><span>XS</span><span>36 - 38</span><span>27.5</span></div>
-              <div className="flex justify-between"><span>S</span><span>38 - 40</span><span>28.5</span></div>
-              <div className="flex justify-between"><span>M</span><span>40 - 42</span><span>29.5</span></div>
-              <div className="flex justify-between"><span>L</span><span>42 - 44</span><span>30.5</span></div>
-              <div className="flex justify-between"><span>XL</span><span>44 - 46</span><span>31.5</span></div>
-              <div className="flex justify-between"><span>XXL</span><span>46 - 48</span><span>32.5</span></div>
             </div>
           )}
 
+          <div className="flex items-center justify-between">
+            <span className="text-xs uppercase tracking-wider text-zinc-600 font-medium">
+              {sizingConfig.sizeLabel}:{" "}
+              <strong className="text-black font-bold font-mono">
+                {effectiveSize}
+              </strong>
+            </span>
+
+            {sizingConfig.sizeChartKind && (
+              <button
+                type="button"
+                onClick={() => setShowSizeChart((prev) => !prev)}
+                className="text-[11px] font-nippo italic uppercase font-bold tracking-wider text-black underline underline-offset-4 hover:opacity-75 transition-opacity cursor-pointer"
+              >
+                {showSizeChart ? "Hide Chart" : "Size Chart"}
+              </button>
+            )}
+          </div>
+
+          {/* Size Chart Quick Helper */}
+          {showSizeChart && sizingConfig.sizeChartKind && (
+            <SizeChartTable kind={sizingConfig.sizeChartKind} compact />
+          )}
+
           {/* Size Square Tiles */}
-          <div className="grid grid-cols-6 gap-2">
-            {SIZES.map((size) => {
-              const isSelected = selectedSize === size;
+          <div
+            className={
+              sizingConfig.sizes.length === 1
+                ? "flex flex-wrap gap-2"
+                : "grid grid-cols-6 gap-2"
+            }
+          >
+            {sizingConfig.sizes.map((size) => {
+              const isSelected = effectiveSize === size;
               const isOutOfStock =
                 typeof quickBuyProduct.stock_quantity === "number" &&
                 quickBuyProduct.stock_quantity <= 0;
@@ -262,7 +309,9 @@ export default function QuickBuySheet() {
                   type="button"
                   disabled={isOutOfStock}
                   onClick={() => setSelectedSize(size)}
-                  className={`relative h-12 flex items-center justify-center font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
+                  className={`relative h-12 rounded-lg flex items-center justify-center font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
+                    sizingConfig.sizes.length === 1 ? "px-5" : ""
+                  } ${
                     isOutOfStock
                       ? "bg-zinc-100 text-zinc-300 border border-zinc-200 cursor-not-allowed"
                       : isSelected

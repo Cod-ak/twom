@@ -34,16 +34,22 @@ export default function Footer() {
               All Pieces
             </Link>
             <Link
-              href="/products?category=Tailoring"
+              href="/products?category=LSID%20Collection"
               className="hover:text-twom-title transition-colors"
             >
-              Tailoring
+              LSID Collection
             </Link>
             <Link
-              href="/products?category=Essentials"
+              href="/products?category=Native%20Wears"
               className="hover:text-twom-title transition-colors"
             >
-              Essentials
+              Native Wears
+            </Link>
+            <Link
+              href="/products?category=Accessories"
+              className="hover:text-twom-title transition-colors"
+            >
+              Accessories
             </Link>
             <Link
               href="/archive"

@@ -164,9 +164,9 @@ export default async function Home() {
         <>
           <EditorialCampaignBanners
             banner={{
-              title: "Tees & Tanks",
+              title: "LSID Collection",
               image: "/campaign/tees-and-tanks.jpg",
-              link: "/products?category=Tees%20%26%20Tanks",
+              link: "/products?category=LSID%20Collection",
               priority: true,
             }}
           />
@@ -192,9 +192,9 @@ export default async function Home() {
 
           <EditorialCampaignBanners
             banner={{
-              title: "Anime",
+              title: "Demon Caster Collection",
               image: "/TWOM.png",
-              link: "/products?category=Anime",
+              link: "/products?category=Demon%20Caster%20Collection",
               priority: false,
             }}
           />

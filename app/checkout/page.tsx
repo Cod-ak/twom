@@ -382,7 +382,7 @@ export default function CheckoutPage() {
                         >
                           {item.name}
                         </p>
-                        <div className="flex items-center gap-2 mt-0.5">
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
                           <p className="text-[11px] text-twom-muted">
                             Qty: {item.quantity}
                           </p>

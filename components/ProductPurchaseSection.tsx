@@ -7,8 +7,14 @@ import { useCartStore } from "@/lib/store";
 import { useUIStore } from "@/lib/ui-store";
 import { ShowcaseItem } from "@/lib/showcase-catalog";
 import { trackViewItem } from "@/lib/analytics";
-
-const SIZES = ["XS", "S", "M", "L", "XL", "XXL"] as const;
+import {
+  FIT_OPTIONS,
+  type FitOption,
+  getCategorySizingConfig,
+  formatCartSizeLabel,
+} from "@/lib/sizing";
+import { normalizeCategory } from "@/lib/categories";
+import SizeChartTable from "@/components/SizeChartTable";
 
 interface ProductColor {
   name: string;
@@ -69,14 +75,26 @@ export default function ProductPurchaseSection({
   const addItem = useCartStore((state) => state.addItem);
   const openCart = useUIStore((state) => state.openCart);
 
+  const sizingConfig = getCategorySizingConfig(product.category);
   const colors = getProductColors(product.name, product.category);
   const [selectedColor, setSelectedColor] = useState<ProductColor>(colors[0]);
-  const [selectedSize, setSelectedSize] = useState<string>("S");
+  const [selectedFit, setSelectedFit] = useState<FitOption>("Regular Fit");
+  const [selectedSize, setSelectedSize] = useState<string>(
+    sizingConfig.defaultSize,
+  );
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
 
+  const effectiveSize = sizingConfig.sizes.includes(selectedSize)
+    ? selectedSize
+    : sizingConfig.defaultSize;
+  const effectiveFit = sizingConfig.supportsFit ? selectedFit : null;
+
   const isOutOfStock = product.stock_quantity <= 0;
-  const sku = product.sku || `TWOM-${product.category.toUpperCase().slice(0, 3)}-01`;
+  const normalizedCat = normalizeCategory(product.category);
+  const sku =
+    product.sku ||
+    `TWOM-${normalizedCat.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 3) || "PCS"}-01`;
   const reviewCount = getDeterministicReviewCount(product.id || product.name);
 
   useEffect(() => {
@@ -85,7 +103,11 @@ export default function ProductPurchaseSection({
 
   const handleAddToCart = () => {
     if (isOutOfStock) return;
-    addItem(product, selectedSize, selectedColor.name);
+    addItem(
+      product,
+      formatCartSizeLabel(effectiveSize, effectiveFit),
+      selectedColor.name,
+    );
     setIsAdded(true);
     openCart();
     setTimeout(() => setIsAdded(false), 2000);
@@ -200,83 +222,93 @@ export default function ProductPurchaseSection({
         </div>
       </div>
 
-      {/* 7. Size Selector */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between mb-2.5">
-          <span className="text-xs uppercase tracking-wider font-medium text-twom-muted">
-            Size:{" "}
-            <strong className="text-twom-title font-bold font-mono">
-              {selectedSize}
-            </strong>
-          </span>
-          <button
-            type="button"
-            onClick={() => setShowSizeGuide((prev) => !prev)}
-            className="text-[11px] font-nippo italic uppercase font-bold tracking-wider text-twom-title underline underline-offset-4 hover:opacity-75 transition-opacity cursor-pointer"
-          >
-            {showSizeGuide ? "Hide Guide" : "Size Chart"}
-          </button>
-        </div>
-
-        {/* Size Pills Grid */}
-        <div className="grid grid-cols-6 gap-2">
-          {SIZES.map((size) => {
-            const isSelected = selectedSize === size;
-            return (
-              <button
-                key={size}
-                type="button"
-                onClick={() => setSelectedSize(size)}
-                className={`h-11 rounded-xl text-xs font-mono font-bold uppercase transition-all duration-200 cursor-pointer flex items-center justify-center ${
-                  isSelected
-                    ? "bg-black text-white shadow-sm scale-102"
-                    : "bg-white/80 hover:bg-white text-zinc-900 border border-zinc-200 hover:border-black/40"
-                }`}
-              >
-                {size}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Collapsible Size Guide Table */}
-        {showSizeGuide && (
-          <div className="mt-3 p-3.5 bg-white rounded-xl border border-zinc-200/80 text-xs text-zinc-700 shadow-xs animate-in fade-in duration-200">
-            <p className="font-bold text-black uppercase tracking-wider text-[11px] mb-2 font-nippo">
-              Standard Apparel Sizing (Inches)
-            </p>
-            <div className="grid grid-cols-4 gap-2 text-center text-[11px] font-mono border-t border-zinc-100 pt-2">
-              <span className="font-bold text-black">Size</span>
-              <span className="font-bold text-black">Chest</span>
-              <span className="font-bold text-black">Length</span>
-              <span className="font-bold text-black">Shoulder</span>
-              <span className="text-zinc-500">XS</span>
-              <span>36-38</span>
-              <span>27.0</span>
-              <span>17.5</span>
-              <span className="text-zinc-500">S</span>
-              <span>38-40</span>
-              <span>28.0</span>
-              <span>18.5</span>
-              <span className="text-zinc-500">M</span>
-              <span>40-42</span>
-              <span>29.0</span>
-              <span>19.5</span>
-              <span className="text-zinc-500">L</span>
-              <span>42-44</span>
-              <span>30.0</span>
-              <span>20.5</span>
-              <span className="text-zinc-500">XL</span>
-              <span>44-46</span>
-              <span>31.0</span>
-              <span>21.5</span>
-              <span className="text-zinc-500">XXL</span>
-              <span>46-48</span>
-              <span>32.0</span>
-              <span>22.5</span>
+      {/* 7. Fit & Size Selector */}
+      <div className="mb-6 space-y-4">
+        {sizingConfig.supportsFit && (
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs uppercase tracking-wider font-medium text-twom-muted">
+                Fit:{" "}
+                <strong className="text-twom-title font-bold font-mono">
+                  {selectedFit}
+                </strong>
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {FIT_OPTIONS.map((fit) => {
+                const isSelected = selectedFit === fit;
+                return (
+                  <button
+                    key={fit}
+                    type="button"
+                    onClick={() => setSelectedFit(fit)}
+                    className={`h-10 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer flex items-center justify-center ${
+                      isSelected
+                        ? "bg-black text-white shadow-sm"
+                        : "bg-white/80 hover:bg-white text-zinc-900 border border-zinc-200 hover:border-black/40"
+                    }`}
+                  >
+                    {fit}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
+
+        <div>
+          <div className="flex items-center justify-between mb-2.5">
+            <span className="text-xs uppercase tracking-wider font-medium text-twom-muted">
+              {sizingConfig.sizeLabel}:{" "}
+              <strong className="text-twom-title font-bold font-mono">
+                {effectiveSize}
+              </strong>
+            </span>
+            {sizingConfig.sizeChartKind && (
+              <button
+                type="button"
+                onClick={() => setShowSizeGuide((prev) => !prev)}
+                className="text-[11px] font-nippo italic uppercase font-bold tracking-wider text-twom-title underline underline-offset-4 hover:opacity-75 transition-opacity cursor-pointer"
+              >
+                {showSizeGuide ? "Hide Guide" : "Size Chart"}
+              </button>
+            )}
+          </div>
+
+          {/* Size Pills Grid */}
+          <div
+            className={
+              sizingConfig.sizes.length === 1
+                ? "flex flex-wrap gap-2"
+                : "grid grid-cols-6 gap-2"
+            }
+          >
+            {sizingConfig.sizes.map((size) => {
+              const isSelected = effectiveSize === size;
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => setSelectedSize(size)}
+                  className={`h-11 rounded-xl text-xs font-mono font-bold uppercase transition-all duration-200 cursor-pointer flex items-center justify-center ${
+                    sizingConfig.sizes.length === 1 ? "px-5" : ""
+                  } ${
+                    isSelected
+                      ? "bg-black text-white shadow-sm scale-102"
+                      : "bg-white/80 hover:bg-white text-zinc-900 border border-zinc-200 hover:border-black/40"
+                  }`}
+                >
+                  {size}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Collapsible Category-Aware Size Guide Table */}
+          {showSizeGuide && sizingConfig.sizeChartKind && (
+            <SizeChartTable kind={sizingConfig.sizeChartKind} />
+          )}
+        </div>
       </div>
 
       {/* 8. Description */}

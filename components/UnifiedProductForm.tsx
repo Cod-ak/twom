@@ -10,6 +10,7 @@ import {
   type BreakdownManifestItem,
 } from "@/app/admin/(dashboard)/actions";
 import { PRODUCT_CATEGORIES, type Product } from "@/lib/types";
+import { normalizeCategory } from "@/lib/categories";
 import { compressImages } from "@/lib/compress-image";
 import BreakdownRowEditor, {
   type BreakdownRowState,
@@ -130,7 +131,7 @@ export default function UnifiedProductForm({
     rowCounterRef.current += 1;
     const clientKey = `${tabType}_${Date.now()}_${rowCounterRef.current}`;
     const defaultCategory =
-      tabType === "accessories" ? "Accessories" : "Shirts";
+      tabType === "accessories" ? "Caps" : "Shirts";
 
     setBreakdownRows((prev) => [
       ...prev,
@@ -431,7 +432,14 @@ export default function UnifiedProductForm({
             id="category-select"
             required
             name="category"
-            defaultValue={product?.category || ""}
+            defaultValue={(() => {
+              const normalized = normalizeCategory(product?.category);
+              return (PRODUCT_CATEGORIES as readonly string[]).includes(
+                normalized,
+              )
+                ? normalized
+                : "";
+            })()}
             className="w-full p-3 border border-zinc-300 focus:outline-none focus:border-twom-title bg-white cursor-pointer rounded-lg"
           >
             <option value="" disabled>
