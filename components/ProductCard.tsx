@@ -13,9 +13,10 @@ interface ProductCardProps {
     saveBadge?: string;
   };
   isNew?: boolean;
+  eager?: boolean;
 }
 
-export default function ProductCard({ product, isNew }: ProductCardProps) {
+export default function ProductCard({ product, isNew, eager }: ProductCardProps) {
   const openQuickBuy = useUIStore((state) => state.openQuickBuy);
 
   const stock =
@@ -57,9 +58,49 @@ export default function ProductCard({ product, isNew }: ProductCardProps) {
   const productHref = `/products/${product.slug || product.id}`;
 
   return (
-    <div className="group relative flex flex-col justify-between w-full h-full bg-white rounded-2xl border-2 border-black p-2.5 shadow-md hover:shadow-xl transition-all duration-300">
+    <div
+      className="group relative flex flex-col justify-between w-full h-full rounded-2xl border-2 border-black p-2.5 overflow-hidden backdrop-blur-md transition-transform duration-300"
+      style={{
+        background:
+          "linear-gradient(150deg, rgba(255, 255, 252, 0.96) 0%, rgba(246, 244, 238, 0.90) 56%, rgba(235, 230, 218, 0.94) 100%)",
+        boxShadow: [
+          "inset 0 1.5px 0 0 rgba(255, 255, 255, 0.98)",
+          "inset 1px 0 0 0 rgba(255, 255, 255, 0.85)",
+          "inset 0 -1.5px 2px 0 rgba(255, 254, 249, 0.72)",
+          "inset 0 0 12px 3px rgba(226, 220, 205, 0.68)",
+          "inset 0 -6px 16px -2px rgba(205, 198, 180, 0.42)",
+          "inset 0 0 2px 1px rgba(17, 17, 17, 0.05)",
+          "0 6px 22px rgba(17, 17, 26, 0.06)",
+        ].join(", "),
+      }}
+    >
+      {/* Subtle diagonal bone-glass sheen inside the black border */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-[inherit]"
+        style={{
+          background:
+            "linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0%, transparent 44%, transparent 64%, rgba(242, 238, 226, 0.38) 100%)",
+        }}
+      />
+
+      {/* Luminous inner glass rim highlight */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] p-[2px]"
+        style={{
+          background:
+            "linear-gradient(150deg, rgba(255, 255, 255, 0.92), rgba(246, 245, 241, 0.25) 45%, rgba(230, 225, 211, 0.2) 65%, rgba(255, 253, 245, 0.65))",
+          WebkitMask:
+            "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+          WebkitMaskComposite: "xor",
+          mask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+          maskComposite: "exclude",
+        }}
+      />
+
       {/* Image container: 1:1.28 mobile editorial ratio */}
-      <div className="relative aspect-[1/1.28] w-full overflow-hidden rounded-xl bg-zinc-100 isolate">
+      <div className="relative z-[1] aspect-[1/1.28] w-full overflow-hidden rounded-xl bg-[#efede6] ring-1 ring-black/8 isolate">
         <Link
           href={productHref}
           className="relative block w-full h-full cursor-pointer"
@@ -70,6 +111,7 @@ export default function ProductCard({ product, isNew }: ProductCardProps) {
               alt={product.name}
               fill
               sizes="220px"
+              loading={eager ? "eager" : undefined}
               className={`object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out ${
                 isOutOfStock ? "opacity-60 grayscale-30" : ""
               }`}
@@ -83,11 +125,11 @@ export default function ProductCard({ product, isNew }: ProductCardProps) {
 
         {/* Vertical Ribbon Badge in Top-Right Position: SOLD OUT overrides NEW */}
         {isOutOfStock ? (
-          <span className="pointer-events-none absolute top-0 right-1.5 z-10 inline-flex items-center justify-center bg-[#222222] backdrop-blur-md border border-white/15 text-white text-[9px] font-black tracking-[0.2em] px-1 pt-1.5 pb-2.5 rounded-b-full rounded-t-none [writing-mode:vertical-rl] select-none uppercase shadow-sm">
+          <span className="pointer-events-none absolute top-0 right-3 z-10 inline-flex items-center justify-center bg-[#222222] border border-white/15 text-white text-[9px] font-black tracking-[0.2em] px-1 pt-1.5 pb-2.5 rounded-b-full rounded-t-none [writing-mode:vertical-rl] select-none uppercase shadow-sm">
             SOLD OUT
           </span>
         ) : isItemNew ? (
-          <span className="pointer-events-none absolute top-0 right-1.5 z-10 inline-flex items-center justify-center bg-[#ffce27] backdrop-blur-md border border-black/20 text-black text-[10px] font-black tracking-[0.2em] px-1.5 pt-1.5 pb-2 rounded-b-full rounded-t-none [writing-mode:vertical-rl] select-none uppercase shadow-xs">
+          <span className="pointer-events-none absolute top-0 right-3 z-10 inline-flex items-center justify-center bg-[#ffce27] border border-black/20 text-black text-[10px] font-black tracking-[0.2em] px-1.5 pt-1.5 pb-2 rounded-b-full rounded-t-none [writing-mode:vertical-rl] select-none uppercase shadow-xs">
             NEW
           </span>
         ) : null}
@@ -96,7 +138,7 @@ export default function ProductCard({ product, isNew }: ProductCardProps) {
       {/* Product Title */}
       <Link
         href={productHref}
-        className="hover:opacity-75 transition-opacity block mt-2 mb-1"
+        className="relative z-[1] hover:opacity-75 transition-opacity block mt-2 mb-1"
       >
         <h3 className="text-xs font-bold text-black leading-snug line-clamp-1 tracking-tight">
           {product.name}
@@ -104,7 +146,7 @@ export default function ProductCard({ product, isNew }: ProductCardProps) {
       </Link>
 
       {/* Bottom Action Row: Bold Price (Left) + Signature Yellow Cart Button (Right) */}
-      <div className="flex items-center justify-between gap-1.5 mt-auto pt-1.5">
+      <div className="relative z-[1] flex items-center justify-between gap-1.5 mt-auto pt-1.5">
         <div className="flex flex-col min-w-0">
           <span className="text-sm font-black text-black tracking-tight leading-none truncate">
             {formatNaira(product.price)}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { ShowcaseItem } from "@/lib/showcase-catalog";
 import {
   ACCESSORIES_FILTER_KEY,
@@ -13,15 +14,14 @@ import {
   normalizeCategory,
 } from "@/lib/categories";
 import ProductCard from "@/components/ProductCard";
-import RubberSegment from "@/components/RubberSegment";
+import GlassSurface from "@/components/GlassSurface";
+import GooeySearchBar from "@/components/GooeySearchBar";
+import GlideSelect from "@/components/GlideSelect";
+import CollectionShowcaseBlock, {
+  type CollectionShowcaseData,
+} from "@/components/CollectionShowcaseBlock";
 
-export interface CatalogCollectionData {
-  key: string;
-  title: string;
-  bannerImage: string;
-  bannerSlug: string;
-  items: ShowcaseItem[];
-}
+export type CatalogCollectionData = CollectionShowcaseData;
 
 interface ProductCatalogViewProps {
   initialProducts: ShowcaseItem[];
@@ -76,9 +76,9 @@ export default function ProductCatalogView({
       ? (initialSort as SortOption)
       : "featured",
   );
-  const [showSortDropdown, setShowSortDropdown] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const pillRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // Sync URL query params cleanly without triggering Next.js navigation reloads
   const syncUrlParams = (
@@ -117,22 +117,29 @@ export default function ProductCatalogView({
     );
   };
 
-  // Build visible Quick-Filter Pills Bar: All -> Non-empty Collections -> Accessories Capsule -> Non-empty Categories
+  // Build visible Quick-Filter Pills Bar: All -> Collections -> Accessories Capsule -> Non-empty Categories
   const filterPills = useMemo(() => {
     const pills: Array<{ key: string; label: string; isCollection?: boolean }> =
       [{ key: "all", label: "All" }];
 
     const activeLower = selectedFilter.toLowerCase();
 
-    // 1. Capsule Collections (from Admin Campaign Banners or tagged collection items)
-    for (const colName of COLLECTION_FILTERS) {
-      const colData = collections.find(
-        (c) => c.key.toLowerCase() === colName.toLowerCase(),
+    // 1. Unified Collections Pill (always shown after All; displays all campaign banners + Apparel/Accessories showcases)
+    pills.push({ key: "collections", label: "Collections", isCollection: true });
+
+    // Preserve deep-linked specific collection pill only when navigated directly via URL
+    if (
+      activeLower !== "collections" &&
+      isCollectionFilter(selectedFilter, collections)
+    ) {
+      const matched = collections.find(
+        (c) => c.key.toLowerCase() === activeLower,
       );
-      const isCurrentlySelected = activeLower === colName.toLowerCase();
-      if (colData || isCurrentlySelected) {
-        pills.push({ key: colName, label: colName, isCollection: true });
-      }
+      pills.push({
+        key: matched?.key || selectedFilter,
+        label: matched?.title || selectedFilter,
+        isCollection: true,
+      });
     }
 
     // 2. Dedicated Accessories Filter Capsule (Caps, Rugs, or legacy Accessories)
@@ -178,20 +185,73 @@ export default function ProductCatalogView({
     return pills;
   }, [initialProducts, collections, selectedFilter]);
 
-  // Matched Collection Lookbook data if user selected LSID Collection or Demon Caster Collection
+  const isCollectionsTab = selectedFilter.toLowerCase() === "collections";
+
+  // Matched Collection Lookbook data if user deep-linked to a single collection
   const activeCollectionData = useMemo(() => {
-    if (!isCollectionFilter(selectedFilter, collections)) return null;
+    if (isCollectionsTab || !isCollectionFilter(selectedFilter, collections)) {
+      return null;
+    }
     const normalized = normalizeCategory(selectedFilter).toLowerCase();
     return (
       collections.find((c) => c.key.toLowerCase() === normalized) || null
     );
-  }, [selectedFilter, collections]);
+  }, [isCollectionsTab, selectedFilter, collections]);
+
+  const filterAndSortItems = useCallback(
+    (items: ShowcaseItem[]) => {
+      let list = items;
+
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        list = list.filter((p) => {
+          const name = (p.name || "").toLowerCase();
+          const cat = normalizeCategory(p.category).toLowerCase();
+          const rawCat = (p.category || "").toLowerCase();
+          const sku = (p.sku || "").toLowerCase();
+          const desc = (p.description || "").toLowerCase();
+          return (
+            name.includes(q) ||
+            cat.includes(q) ||
+            rawCat.includes(q) ||
+            sku.includes(q) ||
+            desc.includes(q)
+          );
+        });
+      }
+
+      const sorted = [...list];
+      switch (sortBy) {
+        case "price-asc":
+          sorted.sort((a, b) => a.price - b.price);
+          break;
+        case "price-desc":
+          sorted.sort((a, b) => b.price - a.price);
+          break;
+        case "newest":
+          sorted.sort((a, b) => {
+            const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
+            const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
+            return dateB - dateA;
+          });
+          break;
+        case "featured":
+        default:
+          break;
+      }
+
+      return sorted;
+    },
+    [searchQuery, sortBy],
+  );
 
   // Compute displayed items (from Collection Banner breakdown OR main catalog) + Search + Sort
   const filteredProducts = useMemo(() => {
     let list: ShowcaseItem[];
 
-    if (activeCollectionData) {
+    if (isCollectionsTab) {
+      list = collections.flatMap((c) => c.items);
+    } else if (activeCollectionData) {
       list = activeCollectionData.items;
     } else if (selectedFilter.toLowerCase() === "all") {
       list = initialProducts;
@@ -201,51 +261,14 @@ export default function ProductCatalogView({
       );
     }
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
-      list = list.filter((p) => {
-        const name = (p.name || "").toLowerCase();
-        const cat = normalizeCategory(p.category).toLowerCase();
-        const rawCat = (p.category || "").toLowerCase();
-        const sku = (p.sku || "").toLowerCase();
-        const desc = (p.description || "").toLowerCase();
-        return (
-          name.includes(q) ||
-          cat.includes(q) ||
-          rawCat.includes(q) ||
-          sku.includes(q) ||
-          desc.includes(q)
-        );
-      });
-    }
-
-    const sorted = [...list];
-    switch (sortBy) {
-      case "price-asc":
-        sorted.sort((a, b) => a.price - b.price);
-        break;
-      case "price-desc":
-        sorted.sort((a, b) => b.price - a.price);
-        break;
-      case "newest":
-        sorted.sort((a, b) => {
-          const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
-          const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
-          return dateB - dateA;
-        });
-        break;
-      case "featured":
-      default:
-        break;
-    }
-
-    return sorted;
+    return filterAndSortItems(list);
   }, [
+    isCollectionsTab,
+    collections,
     activeCollectionData,
     initialProducts,
     selectedFilter,
-    searchQuery,
-    sortBy,
+    filterAndSortItems,
   ]);
 
   const handleSelectFilter = (nextFilter: string) => {
@@ -260,7 +283,6 @@ export default function ProductCatalogView({
 
   const handleSortChange = (nextSort: SortOption) => {
     setSortBy(nextSort);
-    setShowSortDropdown(false);
     syncUrlParams(selectedFilter, searchQuery, nextSort);
   };
 
@@ -270,6 +292,14 @@ export default function ProductCatalogView({
     setIsSearchOpen(false);
     setSortBy("featured");
     syncUrlParams("all", "", "featured");
+    // Scroll back to the first pill (ALL) when resetting
+    requestAnimationFrame(() => {
+      pillRefs.current[0]?.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+    });
   };
 
   const handleOpenSearch = () => {
@@ -290,222 +320,140 @@ export default function ProductCatalogView({
     }
   };
 
-  const getSortLabel = (sort: SortOption) => {
-    switch (sort) {
-      case "price-asc":
-        return "Low → High";
-      case "price-desc":
-        return "High → Low";
-      case "newest":
-        return "Newest";
-      case "featured":
-      default:
-        return "Featured";
-    }
-  };
-
-  const hasActiveFilters =
-    selectedFilter.toLowerCase() !== "all" || Boolean(searchQuery.trim());
+  const isSearchExpanded = isSearchOpen || Boolean(searchQuery);
 
   return (
     <div className="w-full">
-      {/* 1. Row 1: Shop All + Piece Count (Left) & Sort Dropdown (Same Line Right) */}
-      <div className="flex items-end justify-between gap-2 mb-3">
-        <div className="min-w-0 flex-1">
-          <span className="text-[10px] uppercase tracking-[0.25em] text-twom-muted font-mono block">
-            The Collection
-          </span>
-          <div className="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 mt-0.5">
-            <h1 className="font-zodiak text-2xl text-twom-title font-bold tracking-tight leading-none">
-              {selectedFilter.toLowerCase() === "all"
-                ? "Shop All"
-                : selectedFilter}
-            </h1>
-            <span className="text-[11px] uppercase tracking-wider text-twom-muted font-mono shrink-0">
-              ({filteredProducts.length}{" "}
-              {filteredProducts.length === 1 ? "Piece" : "Pieces"})
-            </span>
-          </div>
+      {/* 1. Row 1: Liquid Glass Search (Left / Expands Full Width) + Sort Dropdown (Right) */}
+      <div className="relative flex items-center justify-between h-11 mb-3.5">
+        <div className="w-full min-w-0">
+          <GooeySearchBar
+            isExpanded={isSearchExpanded}
+            searchQuery={searchQuery}
+            inputRef={searchInputRef}
+            onOpen={handleOpenSearch}
+            onChange={handleSearchChange}
+            onClearOrClose={handleClearOrCloseSearch}
+          />
         </div>
 
-        {/* Sort By Dropdown (Pinned to Same Line) */}
-        <div className="relative shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowSortDropdown((prev) => !prev)}
-            className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-black hover:opacity-75 transition-opacity cursor-pointer py-1.5 px-2.5 rounded-lg border border-zinc-200/80 bg-white/80"
-          >
-            <span>Sort:</span>
-            <span className="text-zinc-600 font-medium capitalize">
-              {getSortLabel(sortBy)}
-            </span>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={`transition-transform duration-200 ${
-                showSortDropdown ? "rotate-180" : ""
-              }`}
-            >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </button>
-
-          {showSortDropdown && (
-            <>
-              <div
-                className="fixed inset-0 z-30"
-                onClick={() => setShowSortDropdown(false)}
-              />
-              <div className="absolute right-0 top-full mt-1.5 w-44 bg-white border border-zinc-200 rounded-xl shadow-lg z-40 py-1.5 text-xs overflow-hidden">
-                {(
-                  [
-                    "featured",
-                    "newest",
-                    "price-asc",
-                    "price-desc",
-                  ] as SortOption[]
-                ).map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => handleSortChange(opt)}
-                    className={`w-full text-left px-3.5 py-2 hover:bg-zinc-100 transition-colors cursor-pointer flex items-center justify-between ${
-                      sortBy === opt
-                        ? "font-bold text-black bg-zinc-50"
-                        : "text-zinc-700 font-normal"
-                    }`}
-                  >
-                    <span>
-                      {opt === "price-asc"
-                        ? "Price: Low to High"
-                        : opt === "price-desc"
-                        ? "Price: High to Low"
-                        : opt === "newest"
-                        ? "Newest First"
-                        : "Featured"}
-                    </span>
-                    {sortBy === opt && (
-                      <span className="text-black font-bold">✓</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+        <motion.div
+          className={`absolute right-0 top-1/2 -translate-y-1/2 z-20 shrink-0 ${
+            isSearchExpanded ? "pointer-events-none" : "pointer-events-auto"
+          }`}
+          initial={false}
+          animate={
+            isSearchExpanded
+              ? { opacity: 0, scale: 0.92 }
+              : { opacity: 1, scale: 1 }
+          }
+          transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+        >
+          <GlideSelect
+            options={[
+              { value: "featured", label: "Featured" },
+              { value: "newest", label: "Newest" },
+              { value: "price-asc", label: "Low → High", tag: "Price" },
+              { value: "price-desc", label: "High → Low", tag: "Price" },
+            ]}
+            value={sortBy}
+            onChange={(next) => handleSortChange(next as SortOption)}
+            ariaLabel="Sort products"
+            disabled={isSearchExpanded}
+            prefixLabel={
+              <span className="font-bold uppercase tracking-wider text-black text-[11px]">
+                Sort:
+              </span>
+            }
+            pillTrigger
+            glassTrigger
+            align="right"
+            size="md"
+            radius={16}
+            menuWidth={186}
+            accentColor="#111111"
+            surfaceColor="transparent"
+            highlightColor="#ffce27"
+            textColor="#111111"
+          />
+        </motion.div>
       </div>
 
-      {/* 2. Row 2: Expandable Search Button / Input Bar (Replaced Filter Row) */}
-      <div className="border-y border-zinc-200/80 py-2.5 mb-3">
-        {isSearchOpen || searchQuery ? (
-          <div className="flex items-center gap-2 bg-white border border-zinc-300 rounded-xl px-3 py-2 shadow-2xs">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="text-zinc-500 shrink-0 pointer-events-none"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Search tees, hoodies, LSID, SKU..."
-              aria-label="Search pieces"
-              className="w-full bg-transparent text-xs text-black placeholder:text-zinc-400 focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={handleClearOrCloseSearch}
-              aria-label={searchQuery ? "Clear search" : "Close search"}
-              className="text-xs font-bold text-zinc-500 hover:text-black px-1 cursor-pointer shrink-0"
-            >
-              ✕
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={handleOpenSearch}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/80 hover:bg-white border border-zinc-200/80 text-xs font-bold uppercase tracking-wider text-black transition-colors cursor-pointer"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="pointer-events-none"
-              >
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.3-4.3" />
-              </svg>
-              <span>Search</span>
-            </button>
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleResetAll}
-                className="text-[11px] uppercase tracking-wider text-black font-bold underline underline-offset-4 hover:opacity-70 transition-opacity cursor-pointer shrink-0"
-              >
-                Reset ✕
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* 3. Row 3: Smart Auto-Hiding Quick-Filter RubberSegmented Bar (Style C: TWOM Yellow on Warm Stone) */}
+      {/* 3. Row 3: Fixed Liquid Glass Pill (matching CategoryShowcase) — filters scroll & auto-center inside */}
       <div
-        data-lenis-prevent-horizontal
-        className="overflow-x-auto no-scrollbar scroll-smooth pb-4 -mx-4 px-4"
+        className="pt-1 pb-5"
+        role="group"
+        aria-label="Filter collection by category"
       >
-        <RubberSegment
-          items={filterPills.map((pill) => ({
-            value: pill.key,
-            label: pill.label,
-          }))}
-          value={selectedFilter}
-          onChange={(nextValue) => handleSelectFilter(nextValue)}
-          trackColor="#ebe8df"
-          thumbColor="#ffce27"
-          textColor="#3f3f46"
-          activeTextColor="#111111"
-          size="md"
-          radius={9999}
-          inset={4}
-          equalSlots={false}
-          stretch={100}
-          squash={3}
-          speed={1}
-          glide={75}
-          draggable={false}
-          itemClassName="uppercase tracking-wider"
-          aria-label="Filter collection by category"
-          className="border border-zinc-200/70 shadow-2xs"
-        />
+        <GlassSurface
+          width="100%"
+          borderRadius={9999}
+          borderWidth={0.07}
+          brightness={50}
+          opacity={0.93}
+          blur={1}
+          displace={0.5}
+          backgroundOpacity={0}
+          saturation={1}
+          distortionScale={-180}
+          redOffset={0}
+          greenOffset={10}
+          blueOffset={20}
+          refraction
+          renderer="auto"
+          className="shadow-[0_8px_30px_rgba(0,0,0,0.08)]"
+          contentClassName="relative z-1 flex w-full items-center overflow-hidden rounded-full"
+        >
+          <div
+            data-lenis-prevent-horizontal
+            className="w-full overflow-x-auto no-scrollbar scroll-smooth flex items-center p-1.5"
+          >
+            {filterPills.map((pill, i) => {
+              const isActive =
+                selectedFilter.toLowerCase() === pill.key.toLowerCase();
+              return (
+                <button
+                  key={pill.key}
+                  ref={(el) => {
+                    pillRefs.current[i] = el;
+                  }}
+                  type="button"
+                  onClick={() => {
+                    handleSelectFilter(pill.key);
+                    // Smooth-scroll the clicked pill to center inside the glass
+                    pillRefs.current[i]?.scrollIntoView({
+                      behavior: "smooth",
+                      inline: "center",
+                      block: "nearest",
+                    });
+                  }}
+                  aria-pressed={isActive}
+                  className={`relative shrink-0 h-8 px-4 rounded-full font-nippo italic uppercase tracking-wider text-xs font-bold cursor-pointer select-none inline-flex items-center justify-center whitespace-nowrap transition-colors ${
+                    isActive
+                      ? "text-[#111111]"
+                      : "text-[#52525b] hover:text-[#111111]"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="catalog-filter-thumb"
+                      className="absolute inset-0 rounded-full bg-[#ffce27]"
+                      style={{
+                        boxShadow: "0 4px 14px rgba(255, 206, 39, 0.5)",
+                      }}
+                      transition={{
+                        type: "spring",
+                        duration: 0.35,
+                        bounce: 0.18,
+                      }}
+                    />
+                  )}
+                  <span className="relative z-10">{pill.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </GlassSurface>
       </div>
 
       {/* 4. Collection Editorial Banner + Direct Outfit Breakdown Header (No Toggle) */}
@@ -517,7 +465,7 @@ export default function ProductCatalogView({
               alt={activeCollectionData.title}
               fill
               sizes="430px"
-              priority
+              loading="eager"
               className="object-cover object-center"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
@@ -553,11 +501,45 @@ export default function ProductCatalogView({
         </div>
       )}
 
-      {/* 5. Products Grid: Locked to 2 columns mobile layout */}
-      {filteredProducts.length > 0 ? (
+      {/* 5. Collections Showcase OR Products Grid (2 columns mobile layout) */}
+      {isCollectionsTab ? (
+        collections.length > 0 &&
+        (!searchQuery.trim() || filteredProducts.length > 0) ? (
+          <div className="flex flex-col gap-10 mt-1">
+            {collections.map((collection, index) => (
+              <CollectionShowcaseBlock
+                key={`${collection.key}-${index}`}
+                collection={collection}
+                searchQuery={searchQuery}
+                filterAndSort={filterAndSortItems}
+                eagerBanner={index === 0}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="w-full py-16 flex flex-col items-center justify-center text-center gap-3">
+            <p className="text-sm uppercase tracking-widest text-twom-muted">
+              {searchQuery.trim()
+                ? `No pieces matching "${searchQuery.trim()}".`
+                : "No collections found."}
+            </p>
+            <button
+              type="button"
+              onClick={handleResetAll}
+              className="text-xs uppercase tracking-widest text-black underline underline-offset-4 font-bold hover:opacity-75 cursor-pointer"
+            >
+              ← View All Pieces
+            </button>
+          </div>
+        )
+      ) : filteredProducts.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 items-stretch mt-1">
-          {filteredProducts.map((product: ShowcaseItem) => (
-            <ProductCard key={product.id} product={product} />
+          {filteredProducts.map((product: ShowcaseItem, index: number) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              eager={index < 2}
+            />
           ))}
         </div>
       ) : (

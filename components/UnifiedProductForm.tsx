@@ -82,6 +82,7 @@ export default function UnifiedProductForm({
     buildInitialBreakdownRows(initialBreakdownItems),
   );
   const rowCounterRef = useRef(0);
+  const submittingRef = useRef(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -196,6 +197,8 @@ export default function UnifiedProductForm({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submittingRef.current) return;
+
     setError(null);
     setSuccessInfo(null);
 
@@ -204,6 +207,14 @@ export default function UnifiedProductForm({
       return;
     }
 
+    if (mode === "banner" && breakdownRows.length === 0) {
+      setError(
+        "Please add at least 1 Apparel or Accessory piece to this Campaign Banner before publishing.",
+      );
+      return;
+    }
+
+    submittingRef.current = true;
     setIsSubmitting(true);
     const formEl = e.currentTarget;
 
@@ -317,6 +328,7 @@ export default function UnifiedProductForm({
         router.refresh();
       }
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

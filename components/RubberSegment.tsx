@@ -20,7 +20,7 @@ import {
 export type RubberSegmentSize = 'sm' | 'md' | 'lg';
 export type RubberSegmentItem =
   | string
-  | { value: string; label: ReactNode; icon?: ReactNode };
+  | { value: string; label: ReactNode; icon?: ReactNode; disabled?: boolean };
 
 export interface RubberSegmentProps {
   items: RubberSegmentItem[];
@@ -29,6 +29,7 @@ export interface RubberSegmentProps {
   onChange?: (value: string, index: number) => void;
   trackColor?: string;
   thumbColor?: string;
+  thumbShadow?: string;
   textColor?: string;
   activeTextColor?: string;
   size?: RubberSegmentSize;
@@ -42,6 +43,7 @@ export interface RubberSegmentProps {
   draggable?: boolean;
   disabled?: boolean;
   className?: string;
+  thumbClassName?: string;
   itemClassName?: string;
   'aria-label'?: string;
 }
@@ -77,8 +79,8 @@ const SIZES: Record<
   { height: number; font: number; pad: number; min: number }
 > = {
   sm: { height: 28, font: 12, pad: 10, min: 36 },
-  md: { height: 40, font: 12, pad: 14, min: 44 },
-  lg: { height: 44, font: 14, pad: 18, min: 48 },
+  md: { height: 44, font: 12, pad: 16, min: 44 },
+  lg: { height: 48, font: 14, pad: 18, min: 48 },
 };
 
 const clamp = (value: number, min: number, max: number) =>
@@ -116,6 +118,7 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
   onChange,
   trackColor = '#27272a',
   thumbColor = '#fafafa',
+  thumbShadow,
   textColor = '#fafafa',
   activeTextColor = '#18181b',
   size = 'md',
@@ -129,11 +132,14 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
   draggable = true,
   disabled = false,
   className = '',
+  thumbClassName = '',
   itemClassName = '',
   'aria-label': ariaLabel = 'Segmented control',
 }) => {
   const list = items.map((item) =>
-    typeof item === 'string' ? { value: item, label: item } : item,
+    typeof item === 'string'
+      ? { value: item, label: item, disabled: false }
+      : { ...item, disabled: Boolean(item.disabled) },
   );
   const [inner, setInner] = useState<string | undefined>(
     defaultValue ?? list[0]?.value,
@@ -157,6 +163,7 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
   const edgeL = useMotionValue(0);
   const edgeR = useMotionValue(0);
   const innerW = useMotionValue(0);
+  const thumbWidth = useTransform(() => Math.max(0, edgeR.get() - edgeL.get()));
   const thumbRadius = Math.max(0, radius - inset);
   const clipPath = useTransform(
     () =>
@@ -187,13 +194,14 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
     if (!track) return;
     const rect = track.getBoundingClientRect();
     box.current = rect;
+    const padLeft = rect.left + track.clientLeft;
     slots.current = list.map((_, i) => {
       const el = itemRefs.current[i];
       if (!el) return { l: 0, r: 0 };
       const r = el.getBoundingClientRect();
-      return { l: r.left - rect.left - inset, r: r.right - rect.left - inset };
+      return { l: r.left - padLeft - inset, r: r.right - padLeft - inset };
     });
-    innerW.set(rect.width - inset * 2);
+    innerW.set(track.clientWidth - inset * 2);
     jumpTo(committed.current);
   };
 
@@ -291,6 +299,7 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
   );
 
   const commit = (i: number) => {
+    if (list[i]?.disabled) return;
     committed.current = i;
     if (i === index) return;
     if (value === undefined) setInner(list[i].value);
@@ -298,13 +307,17 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
   };
 
   const localX = (e: { clientX: number }) =>
-    e.clientX - (box.current ? box.current.left : 0) - inset;
+    e.clientX -
+    (box.current
+      ? box.current.left + (trackRef.current?.clientLeft ?? 0)
+      : 0) -
+    inset;
 
   const handlePointerDown = (
     e: React.PointerEvent<HTMLButtonElement>,
     i: number,
   ) => {
-    if (disabled || drag.current || e.button !== 0) return;
+    if (disabled || list[i]?.disabled || drag.current || e.button !== 0) return;
     box.current = trackRef.current?.getBoundingClientRect() ?? null;
     const x = localX(e);
     const onThumb = draggable && x >= edgeL.get() && x <= edgeR.get();
@@ -417,6 +430,9 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
     if (flick && to === committed.current) {
       to = clamp(to + Math.sign(v), 0, list.length - 1);
     }
+    if (list[to]?.disabled) {
+      to = committed.current;
+    }
     commit(to);
     if (reduce) jumpTo(to);
     else land(to, v, flick, flick);
@@ -432,17 +448,31 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
     else land(committed.current, null, false, false);
   };
 
+  const findNextEnabled = (start: number, step: 1 | -1) => {
+    for (let i = start + step; i >= 0 && i < list.length; i += step) {
+      if (!list[i]?.disabled) return i;
+    }
+    return null;
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return;
-    const last = list.length - 1;
     let next: number | null = null;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown')
-      next = Math.min(last, index + 1);
+      next = findNextEnabled(index, 1);
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp')
-      next = Math.max(0, index - 1);
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = last;
-    if (next === null) return;
+      next = findNextEnabled(index, -1);
+    else if (e.key === 'Home')
+      next = list.findIndex((item) => !item.disabled);
+    else if (e.key === 'End') {
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (!list[i]?.disabled) {
+          next = i;
+          break;
+        }
+      }
+    }
+    if (next === null || next < 0) return;
     e.preventDefault();
     if (next === index) return;
     const from = committed.current;
@@ -454,7 +484,7 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
   };
 
   const preset = SIZES[size] || SIZES.md;
-  const sharedSlotClasses = `inline-flex h-[calc(var(--rs-h)-var(--rs-inset)*2)] min-w-[var(--rs-min)] items-center justify-center gap-1.5 m-0 border-0 bg-transparent px-[var(--rs-pad)] py-0 rounded-[var(--rs-thumb-radius)] [font:inherit] text-[length:var(--rs-font)] font-semibold leading-none whitespace-nowrap outline-none [transition:opacity_160ms_ease,transform_160ms_var(--rs-ease-out)] motion-reduce:[transition:opacity_160ms_ease]${
+  const sharedSlotClasses = `inline-flex h-[calc(var(--rs-h)-var(--rs-inset)*2)] min-w-[var(--rs-min)] items-center justify-center gap-1.5 m-0 border-0 bg-transparent px-[var(--rs-pad)] py-0 rounded-[var(--rs-thumb-radius)] [font:inherit] text-[length:var(--rs-font)] font-bold leading-none whitespace-nowrap outline-none [transition:opacity_160ms_ease,transform_160ms_var(--rs-ease-out)] motion-reduce:[transition:opacity_160ms_ease]${
     itemClassName ? ` ${itemClassName}` : ''
   }`;
 
@@ -492,34 +522,57 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
       onPointerCancel={handlePointerCancel}
       onLostPointerCapture={handlePointerCancel}
     >
-      {list.map((item, i) => (
-        <button
-          key={item.value}
-          ref={(el) => {
-            itemRefs.current[i] = el;
-          }}
-          type="button"
-          role="radio"
-          aria-checked={i === index}
-          tabIndex={i === index ? 0 : -1}
-          disabled={disabled}
-          className={`${sharedSlotClasses} cursor-pointer [color:var(--rs-ink)] opacity-75 aria-checked:cursor-default group-data-[draggable]:aria-checked:cursor-grab group-data-[held]:cursor-grabbing data-[pressed]:[transform:scale(0.96)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:[outline-color:var(--rs-thumb)] [@media(hover:hover)_and_(pointer:fine)]:[&[aria-checked=false]:hover]:opacity-100`}
-          onPointerDown={(e) => handlePointerDown(e, i)}
-          onKeyDown={handleKeyDown}
-        >
-          {item.icon}
-          {item.label}
-        </button>
-      ))}
+      {/* Glowing unclipped moving thumb under text */}
       <motion.div
-        className="pointer-events-none absolute inset-[var(--rs-inset)] grid grid-flow-col auto-cols-auto group-data-[equal]:auto-cols-[minmax(0,1fr)] [background:var(--rs-thumb)] [color:var(--rs-ink-active)]"
+        aria-hidden="true"
+        className={`pointer-events-none absolute top-[var(--rs-inset)] bottom-[var(--rs-inset)] left-[var(--rs-inset)] z-0 rounded-[var(--rs-thumb-radius)] [background:var(--rs-thumb)]${
+          thumbClassName ? ` ${thumbClassName}` : ''
+        }`}
+        style={{
+          x: edgeL,
+          width: thumbWidth,
+          ...(thumbShadow ? { boxShadow: thumbShadow } : {}),
+        }}
+      />
+
+      {list.map((item, i) => {
+        const isItemDisabled = disabled || item.disabled;
+        return (
+          <button
+            key={item.value}
+            ref={(el) => {
+              itemRefs.current[i] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={i === index}
+            aria-disabled={isItemDisabled || undefined}
+            tabIndex={i === index ? 0 : -1}
+            disabled={isItemDisabled}
+            className={`${sharedSlotClasses} relative z-[1] [color:var(--rs-ink)] ${
+              item.disabled
+                ? 'opacity-35 cursor-not-allowed pointer-events-none'
+                : 'cursor-pointer opacity-80 aria-checked:cursor-default group-data-[draggable]:aria-checked:cursor-grab group-data-[held]:cursor-grabbing data-[pressed]:[transform:scale(0.96)] [@media(hover:hover)_and_(pointer:fine)]:[&[aria-checked=false]:hover]:opacity-100'
+            } focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:[outline-color:var(--rs-thumb)]`}
+            onPointerDown={(e) => handlePointerDown(e, i)}
+            onKeyDown={handleKeyDown}
+          >
+            {item.icon}
+            {item.label}
+          </button>
+        );
+      })}
+      <motion.div
+        className="pointer-events-none absolute inset-[var(--rs-inset)] z-[2] grid grid-flow-col auto-cols-auto group-data-[equal]:auto-cols-[minmax(0,1fr)] [background:var(--rs-thumb)] [color:var(--rs-ink-active)]"
         aria-hidden="true"
         style={{ clipPath }}
       >
         {list.map((item) => (
           <span
             key={item.value}
-            className={`${sharedSlotClasses} cursor-default [color:inherit]`}
+            className={`${sharedSlotClasses} cursor-default [color:inherit] ${
+              item.disabled ? 'opacity-35' : ''
+            }`}
           >
             {item.icon}
             {item.label}

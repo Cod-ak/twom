@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import dynamic from 'next/dynamic';
-import type { ReactNode } from 'react';
+import dynamic from "next/dynamic";
+import type { ReactNode } from "react";
 
-const MicroSlats = dynamic(() => import('./MicroSlats'), { ssr: false });
+const MicroSlats = dynamic(() => import("./MicroSlats"), { ssr: false });
 
 interface MicroSlatsSectionProps {
   children: ReactNode;
@@ -14,7 +14,10 @@ interface MicroSlatsSectionProps {
  * Wraps any section with MicroSlats as the background layer.
  * Children float above the animation via z-index.
  */
-export default function MicroSlatsSection({ children, className = '' }: MicroSlatsSectionProps) {
+export default function MicroSlatsSection({
+  children,
+  className = "",
+}: MicroSlatsSectionProps) {
   return (
     <div className={`relative w-full overflow-hidden ${className}`.trim()}>
       {/* MicroSlats background — fills all margins/padding around content */}
@@ -49,4 +52,3 @@ export default function MicroSlatsSection({ children, className = '' }: MicroSla
     </div>
   );
 }
-

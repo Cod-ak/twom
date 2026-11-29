@@ -59,16 +59,16 @@ export default function ProductsLoading() {
           </div>
         </div>
 
-        {/* 3. Horizontal Category RubberSegment Bar Skeleton */}
-        <div className="overflow-x-auto no-scrollbar scroll-smooth pb-4 -mx-4 px-4">
-          <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#ebe8df] border border-zinc-200/70 shadow-2xs">
-            <div className="shrink-0 px-3.5 py-2 rounded-full text-xs uppercase tracking-wider font-semibold bg-[#ffce27] text-[#111111] leading-none">
+        {/* 3. Horizontal Category Frosted Glass Pill Bar Skeleton */}
+        <div className="pt-1 pb-5">
+          <div className="liquid-glass-pill shadow-[0_8px_30px_rgba(0,0,0,0.08)] w-full overflow-hidden flex items-center p-1.5 rounded-full">
+            <div className="shrink-0 h-8 px-4 rounded-full font-nippo italic uppercase text-xs tracking-wider font-black bg-[#ffce27] text-[#111111] shadow-[0_4px_14px_rgba(255,206,39,0.5)] inline-flex items-center justify-center">
               All
             </div>
             {["LSID Collection", "Accessories", "Tees", "Hoodies"].map((cat) => (
               <div
                 key={cat}
-                className="shrink-0 px-3.5 py-2 rounded-full text-xs uppercase tracking-wider font-medium text-zinc-600 leading-none"
+                className="shrink-0 h-8 px-4 rounded-full font-nippo italic uppercase text-xs tracking-wider font-bold text-zinc-600 inline-flex items-center justify-center whitespace-nowrap"
               >
                 {cat}
               </div>

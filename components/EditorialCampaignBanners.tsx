@@ -43,7 +43,7 @@ export default function EditorialCampaignBanners({
           alt={`${activeBanner.title} Campaign`}
           fill
           sizes="430px"
-          priority={activeBanner.priority}
+          loading={activeBanner.priority ? "eager" : undefined}
           className={`transition-transform duration-700 ease-out group-hover:scale-105 ${
             isLogo
               ? "object-contain p-16 invert opacity-90"

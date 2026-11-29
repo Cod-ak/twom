@@ -69,7 +69,7 @@ export default function ProductImageGallery({
                 src={imgUrl}
                 alt={`${name} - View ${index + 1}`}
                 fill
-                priority={index === 0}
+                loading={index === 0 ? "eager" : undefined}
                 sizes="430px"
                 className={`transition-transform duration-700 ease-out ${
                   isLogoPlaceholder

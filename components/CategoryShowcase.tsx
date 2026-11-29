@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Product } from "@/lib/types";
 import ProductCard from "@/components/ProductCard";
 import GlassSurface from "@/components/GlassSurface";
+import RubberSegment from "@/components/RubberSegment";
 import {
   ShowcaseItem,
   matchesCategoryTab,
@@ -65,7 +66,7 @@ export default function CategoryShowcase({
 
   return (
     <section className="w-full px-4 pt-6 pb-4">
-      {/* Liquid Glass Category Switcher Dock */}
+      {/* Liquid Glass Category Switcher Dock with RubberSegment Physics */}
       <div className="flex items-center mb-6">
         <GlassSurface
           borderRadius={9999}
@@ -83,34 +84,35 @@ export default function CategoryShowcase({
           refraction
           renderer="auto"
           className="shadow-[0_8px_30px_rgba(0,0,0,0.08)]"
-          contentClassName="relative z-1 inline-flex items-center p-1.5 rounded-full gap-1"
+          contentClassName="relative z-1 inline-flex items-center rounded-full"
         >
-          {tabs.map((tab, idx) => {
-            const hasItems =
-              (idx === 0 ? apparelItems.length : accessoriesItems.length) > 0;
-            const isActive = effectiveActiveTab === tab && hasItems;
-
-            return (
-              <button
-                key={tab}
-                type="button"
-                disabled={!hasItems}
-                aria-disabled={!hasItems}
-                onClick={() => {
-                  if (hasItems) setSelectedTab(tab);
-                }}
-                className={`relative px-4 py-2 rounded-full font-nippo italic uppercase text-xs tracking-wider transition-all duration-300 ${
-                  !hasItems
-                    ? "text-zinc-400 opacity-35 cursor-not-allowed pointer-events-none font-bold"
-                    : isActive
-                    ? "bg-[#ffce27] text-black font-black shadow-[0_4px_14px_rgba(255,206,39,0.5)] cursor-pointer"
-                    : "text-zinc-600 hover:text-twom-title font-bold hover:bg-white/40 cursor-pointer"
-                }`}
-              >
-                {tab}
-              </button>
-            );
-          })}
+          <RubberSegment
+            items={tabs.map((tab, idx) => ({
+              value: tab,
+              label: tab,
+              disabled:
+                (idx === 0 ? apparelItems.length : accessoriesItems.length) ===
+                0,
+            }))}
+            value={effectiveActiveTab}
+            onChange={(nextTab) => setSelectedTab(nextTab)}
+            trackColor="transparent"
+            thumbColor="#ffce27"
+            thumbShadow="0 4px 14px rgba(255, 206, 39, 0.5)"
+            textColor="#52525b"
+            activeTextColor="#111111"
+            size="md"
+            radius={9999}
+            inset={6}
+            equalSlots={false}
+            stretch={100}
+            squash={3}
+            speed={1}
+            glide={75}
+            draggable={apparelItems.length > 0 && accessoriesItems.length > 0}
+            itemClassName="font-nippo italic uppercase tracking-wider"
+            aria-label="Category Showcase Switcher"
+          />
         </GlassSurface>
       </div>
 

@@ -1,5 +1,11 @@
 "use client";
-import { useState, useRef, useCallback, useEffect, useSyncExternalStore } from "react";
+import {
+  useState,
+  useRef,
+  useCallback,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -109,118 +115,122 @@ export default function Menu() {
       const menuEl = menuRef.current;
       if (!menuEl) return;
 
-    // LAZY INITIALIZATION (Only runs on first interaction, safe for hydration)
-    if (!splitsCreated.current) {
-      const menuLinks = Array.from(
-        menuEl.querySelectorAll(`.${styles["menu-col-links"]} a`),
-      ) as HTMLAnchorElement[];
-      const menuInfoItems = Array.from(
-        menuEl.querySelectorAll(
-          `.${styles["menu-col-info"]} p, .${styles["menu-col-info"]} h3, .${styles["menu-col-info"]} h6`,
-        ),
-      ) as Element[];
+      // LAZY INITIALIZATION (Only runs on first interaction, safe for hydration)
+      if (!splitsCreated.current) {
+        const menuLinks = Array.from(
+          menuEl.querySelectorAll(`.${styles["menu-col-links"]} a`),
+        ) as HTMLAnchorElement[];
+        const menuInfoItems = Array.from(
+          menuEl.querySelectorAll(
+            `.${styles["menu-col-info"]} p, .${styles["menu-col-info"]} h3, .${styles["menu-col-info"]} h6`,
+          ),
+        ) as Element[];
 
-      linksRef.current = menuLinks;
-      infoItemsRef.current = menuInfoItems;
+        linksRef.current = menuLinks;
+        infoItemsRef.current = menuInfoItems;
 
-      const splits: SplitResult[] = [];
-      menuLinks.forEach((link) => {
-        const split = createCharSplit(link);
-        splits.push(split);
-        // Hide chars immediately so they don't flash
-        gsap.set(split.chars, { opacity: 0, x: "750%" });
-      });
-      splitsRef.current = splits;
-
-      gsap.set(menuInfoItems, { opacity: 0, y: 100 });
-      splitsCreated.current = true;
-    }
-
-    const navToggleMenu = navToggleMenuRef.current;
-    const navToggleClose = navToggleCloseRef.current;
-    const menuBg = menuBgRef.current;
-    const infoItems = infoItemsRef.current;
-    const splits = splitsRef.current;
-
-    if (
-      !navToggleMenu ||
-      !navToggleClose ||
-      !menuBg ||
-      !infoItems ||
-      !splits
-    ) {
-      return;
-    }
-
-    setIsOpen(true);
-
-    gsap.to(navToggleMenu, {
-      duration: 0.25,
-      opacity: 0,
-      ease: "none",
-    });
-    gsap.to(navToggleClose, {
-      duration: 0.25,
-      opacity: 1,
-      ease: "none",
-      delay: 0.25,
-    });
-
-    // SVG-only timeline — stored so close can reverse just the shape
-    const svgTl = gsap.timeline({
-      onComplete: () => {
-        isAnimating.current = false;
-      },
-      onReverseComplete: () => {
-        setIsOpen(false);
-        // Reset content to initial state for next open
-        gsap.set(infoItems, { opacity: 0, y: 100 });
-        gsap.set(linksRef.current, { opacity: 1 });
-        splitsRef.current.forEach((split) => {
+        const splits: SplitResult[] = [];
+        menuLinks.forEach((link) => {
+          const split = createCharSplit(link);
+          splits.push(split);
+          // Hide chars immediately so they don't flash
           gsap.set(split.chars, { opacity: 0, x: "750%" });
         });
-        isAnimating.current = false;
-      },
-    });
+        splitsRef.current = splits;
 
-    svgTl
-      .to(menuBg, { duration: 0.5, attr: { d: OPEN_BULGE }, ease: "power4.in" })
-      .to(menuBg, {
-        duration: 0.5,
-        attr: { d: OPEN_FULL },
-        ease: "power4.out",
+        gsap.set(menuInfoItems, { opacity: 0, y: 100 });
+        splitsCreated.current = true;
+      }
+
+      const navToggleMenu = navToggleMenuRef.current;
+      const navToggleClose = navToggleCloseRef.current;
+      const menuBg = menuBgRef.current;
+      const infoItems = infoItemsRef.current;
+      const splits = splitsRef.current;
+
+      if (
+        !navToggleMenu ||
+        !navToggleClose ||
+        !menuBg ||
+        !infoItems ||
+        !splits
+      ) {
+        return;
+      }
+
+      setIsOpen(true);
+
+      gsap.to(navToggleMenu, {
+        duration: 0.25,
+        opacity: 0,
+        ease: "none",
+      });
+      gsap.to(navToggleClose, {
+        duration: 0.25,
+        opacity: 1,
+        ease: "none",
+        delay: 0.25,
       });
 
-    svgTlRef.current = svgTl;
+      // SVG-only timeline — stored so close can reverse just the shape
+      const svgTl = gsap.timeline({
+        onComplete: () => {
+          isAnimating.current = false;
+        },
+        onReverseComplete: () => {
+          setIsOpen(false);
+          // Reset content to initial state for next open
+          gsap.set(infoItems, { opacity: 0, y: 100 });
+          gsap.set(linksRef.current, { opacity: 1 });
+          splitsRef.current.forEach((split) => {
+            gsap.set(split.chars, { opacity: 0, x: "750%" });
+          });
+          isAnimating.current = false;
+        },
+      });
 
-    // Content animations — separate, never reversed
+      svgTl
+        .to(menuBg, {
+          duration: 0.5,
+          attr: { d: OPEN_BULGE },
+          ease: "power4.in",
+        })
+        .to(menuBg, {
+          duration: 0.5,
+          attr: { d: OPEN_FULL },
+          ease: "power4.out",
+        });
 
-    gsap.to(infoItems, {
-      duration: 0.75,
-      opacity: 1,
-      y: 0,
-      ease: "power3.out",
-      stagger: 0.075,
-      delay: 0.65,
-    });
+      svgTlRef.current = svgTl;
 
-    const menuLinksChars = splits.flatMap((s) => s.chars);
+      // Content animations — separate, never reversed
 
-    gsap.to(menuLinksChars, {
-      duration: 1.5,
-      x: "0%",
-      ease: "elastic.out(1, 0.25)",
-      stagger: 0.01,
-      delay: 0.45,
-    });
+      gsap.to(infoItems, {
+        duration: 0.75,
+        opacity: 1,
+        y: 0,
+        ease: "power3.out",
+        stagger: 0.075,
+        delay: 0.65,
+      });
 
-    gsap.to(menuLinksChars, {
-      duration: 0.75,
-      opacity: 1,
-      ease: "power2.out",
-      stagger: 0.01,
-      delay: 0.45,
-    });
+      const menuLinksChars = splits.flatMap((s) => s.chars);
+
+      gsap.to(menuLinksChars, {
+        duration: 1.5,
+        x: "0%",
+        ease: "elastic.out(1, 0.25)",
+        stagger: 0.01,
+        delay: 0.45,
+      });
+
+      gsap.to(menuLinksChars, {
+        duration: 0.75,
+        opacity: 1,
+        ease: "power2.out",
+        stagger: 0.01,
+        delay: 0.45,
+      });
     })();
   }, [contextSafe]);
 
@@ -270,7 +280,15 @@ export default function Menu() {
     isAnimating.current = true;
     if (isOpen) closeMenu();
     else openMenu();
-  }, [isOpen, isCartOpen, isQuickBuyOpen, closeCart, closeQuickBuy, closeMenu, openMenu]);
+  }, [
+    isOpen,
+    isCartOpen,
+    isQuickBuyOpen,
+    closeCart,
+    closeQuickBuy,
+    closeMenu,
+    openMenu,
+  ]);
 
   const handleCartClick = useCallback(() => {
     if (isQuickBuyOpen) closeQuickBuy();
@@ -283,7 +301,15 @@ export default function Menu() {
     } else {
       openCart();
     }
-  }, [isOpen, isCartOpen, isQuickBuyOpen, closeCart, openCart, closeQuickBuy, closeMenu]);
+  }, [
+    isOpen,
+    isCartOpen,
+    isQuickBuyOpen,
+    closeCart,
+    openCart,
+    closeQuickBuy,
+    closeMenu,
+  ]);
 
   const handleLogoClick = useCallback(() => {
     if (isCartOpen) closeCart();
@@ -343,7 +369,9 @@ export default function Menu() {
   }, []);
 
   return (
-    <div className={`${styles.nav}${isLockedMobile ? ` ${styles.navLocked}` : ""}`}>
+    <div
+      className={`${styles.nav}${isLockedMobile ? ` ${styles.navLocked}` : ""}`}
+    >
       <header
         className={`${styles["nav-header"]}${
           isNavHidden && !isOpen ? ` ${styles["nav-header-hidden"]}` : ""
@@ -397,7 +425,7 @@ export default function Menu() {
         {/* 2. Brand Logo in the Center */}
         <div className={styles["nav-logo"]}>
           <Link href="/" onClick={handleLogoClick}>
-            <Image src="/TWOM.png" alt="Logo" width={64} height={64} priority />
+            <Image src="/TWOM.png" alt="Logo" width={64} height={64} loading="eager" />
           </Link>
         </div>
 
@@ -427,9 +455,7 @@ export default function Menu() {
           </svg>
 
           {totalCount > 0 && (
-            <span className={styles["cart-badge"]}>
-              {totalCount}
-            </span>
+            <span className={styles["cart-badge"]}>{totalCount}</span>
           )}
         </button>
       </header>
@@ -461,7 +487,10 @@ export default function Menu() {
           <Link href="/products" onClick={toggleMenu}>
             Shop Collection
           </Link>
-          <Link href="/products?category=LSID%20Collection" onClick={toggleMenu}>
+          <Link
+            href="/products?category=LSID%20Collection"
+            onClick={toggleMenu}
+          >
             LSID Collection
           </Link>
           <Link

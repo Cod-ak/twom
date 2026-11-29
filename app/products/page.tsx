@@ -6,6 +6,7 @@ import {
 import {
   COLLECTION_FILTERS,
   doesBannerMatchCollection,
+  isAccessoryCategory,
   matchesCatalogFilter,
 } from "@/lib/categories";
 import ProductCatalogView, {
@@ -65,8 +66,11 @@ export default async function ProductsPage({
     singlePieces.map((p) => [p.id, p]),
   );
 
-  // Fetch linked outfit pieces from Admin Campaign Banners (apparel + accessories unified)
-  const bannerItemsMap = new Map<string, ShowcaseItem[]>();
+  // Fetch linked outfit pieces from Admin Campaign Banners (split by apparel vs accessories)
+  const bannerItemsMap = new Map<
+    string,
+    { apparel: ShowcaseItem[]; accessories: ShowcaseItem[] }
+  >();
   if (campaignBanners.length > 0 && process.env.NEXT_PUBLIC_SUPABASE_URL) {
     try {
       const bannerIds = campaignBanners.map((b) => b.id);
@@ -80,11 +84,16 @@ export default async function ProductsPage({
         for (const row of rows as RawBannerItemRow[]) {
           const item = productById.get(row.item_product_id);
           if (!item) continue;
-          const existing = bannerItemsMap.get(row.banner_product_id) ?? [];
-          if (!existing.some((x) => x.id === item.id)) {
-            existing.push(item);
+          const entry = bannerItemsMap.get(row.banner_product_id) ?? {
+            apparel: [],
+            accessories: [],
+          };
+          const targetList =
+            row.tab_type === "accessories" ? entry.accessories : entry.apparel;
+          if (!targetList.some((x) => x.id === item.id)) {
+            targetList.push(item);
           }
-          bannerItemsMap.set(row.banner_product_id, existing);
+          bannerItemsMap.set(row.banner_product_id, entry);
         }
       }
     } catch {
@@ -92,34 +101,84 @@ export default async function ProductsPage({
     }
   }
 
-  // Build Collection Filters (Banner + direct Outfit Breakdown without toggle)
+  // Build Collection Filters from all active Campaign Banners (sorted by banner_order)
   const collections: CatalogCollectionData[] = [];
+  const matchedFilterNames = new Set<string>();
+  const usedCollectionKeys = new Set<string>();
 
-  for (const colName of COLLECTION_FILTERS) {
-    const matchedBanner = campaignBanners.find((b) =>
-      doesBannerMatchCollection(b, colName),
+  for (const banner of campaignBanners) {
+    const linked = bannerItemsMap.get(banner.id) ?? {
+      apparel: [],
+      accessories: [],
+    };
+    const matchedColName = COLLECTION_FILTERS.find((colName) =>
+      doesBannerMatchCollection(banner, colName),
     );
-    const bannerLinkedItems = matchedBanner
-      ? bannerItemsMap.get(matchedBanner.id) ?? []
-      : [];
-    const directCategoryItems = singlePieces.filter((p) =>
-      matchesCatalogFilter(p.category, colName),
-    );
+    if (matchedColName) {
+      matchedFilterNames.add(matchedColName.toLowerCase());
+    }
 
-    const combined: ShowcaseItem[] = [...bannerLinkedItems];
-    for (const item of directCategoryItems) {
-      if (!combined.some((x) => x.id === item.id)) {
-        combined.push(item);
+    const apparelItems: ShowcaseItem[] = [...linked.apparel];
+    const accessoriesItems: ShowcaseItem[] = [...linked.accessories];
+    const seenIds = new Set<string>([
+      ...apparelItems.map((x) => x.id),
+      ...accessoriesItems.map((x) => x.id),
+    ]);
+
+    if (matchedColName) {
+      const directCategoryItems = singlePieces.filter((p) =>
+        matchesCatalogFilter(p.category, matchedColName),
+      );
+      for (const item of directCategoryItems) {
+        if (seenIds.has(item.id)) continue;
+        seenIds.add(item.id);
+        if (isAccessoryCategory(item.category)) {
+          accessoriesItems.push(item);
+        } else {
+          apparelItems.push(item);
+        }
       }
     }
 
-    if (matchedBanner || combined.length > 0) {
+    const combined: ShowcaseItem[] = [...apparelItems, ...accessoriesItems];
+    const baseKey = matchedColName || banner.slug || banner.id;
+    const uniqueKey = usedCollectionKeys.has(baseKey.toLowerCase())
+      ? `${baseKey}-${banner.id}`
+      : baseKey;
+    usedCollectionKeys.add(uniqueKey.toLowerCase());
+
+    collections.push({
+      key: uniqueKey,
+      title: banner.banner_title?.trim() || banner.name || matchedColName || "Collection",
+      bannerImage: banner.image_url || "",
+      bannerSlug: banner.slug || "",
+      items: combined,
+      apparelItems,
+      accessoriesItems,
+    });
+  }
+
+  // Fallback for any COLLECTION_FILTERS without an active banner
+  for (const colName of COLLECTION_FILTERS) {
+    if (matchedFilterNames.has(colName.toLowerCase())) continue;
+    const directCategoryItems = singlePieces.filter((p) =>
+      matchesCatalogFilter(p.category, colName),
+    );
+    if (directCategoryItems.length > 0) {
+      const apparelItems = directCategoryItems.filter(
+        (p) => !isAccessoryCategory(p.category),
+      );
+      const accessoriesItems = directCategoryItems.filter((p) =>
+        isAccessoryCategory(p.category),
+      );
       collections.push({
         key: colName,
-        title: matchedBanner?.banner_title?.trim() || matchedBanner?.name || colName,
-        bannerImage: matchedBanner?.image_url || "",
-        bannerSlug: matchedBanner?.slug || "",
-        items: combined,
+        title: colName,
+        bannerImage: "",
+        bannerSlug: "",
+        items: directCategoryItems,
+        apparelItems,
+        accessoriesItems,
       });
     }
   }

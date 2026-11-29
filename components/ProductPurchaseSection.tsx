@@ -27,7 +27,11 @@ function getProductColors(name: string, category: string): ProductColor[] {
 
   const colors: ProductColor[] = [];
 
-  if (lower.includes("white") || lower.includes("bone") || lower.includes("cream")) {
+  if (
+    lower.includes("white") ||
+    lower.includes("bone") ||
+    lower.includes("cream")
+  ) {
     colors.push({ name: "Vintage White", hex: "#F5F2EB" });
   }
   if (lower.includes("choc") || lower.includes("brown")) {
@@ -36,7 +40,11 @@ function getProductColors(name: string, category: string): ProductColor[] {
   if (lower.includes("black") || lower.includes("dark")) {
     colors.push({ name: "Off-Black", hex: "#1C1B1A" });
   }
-  if (lower.includes("slate") || lower.includes("grey") || lower.includes("gray")) {
+  if (
+    lower.includes("slate") ||
+    lower.includes("grey") ||
+    lower.includes("gray")
+  ) {
     colors.push({ name: "Washed Slate", hex: "#4A5568" });
   }
 
@@ -94,7 +102,12 @@ export default function ProductPurchaseSection({
   const normalizedCat = normalizeCategory(product.category);
   const sku =
     product.sku ||
-    `TWOM-${normalizedCat.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 3) || "PCS"}-01`;
+    `TWOM-${
+      normalizedCat
+        .replace(/[^a-zA-Z0-9]/g, "")
+        .toUpperCase()
+        .slice(0, 3) || "PCS"
+    }-01`;
   const reviewCount = getDeterministicReviewCount(product.id || product.name);
 
   useEffect(() => {
@@ -313,7 +326,9 @@ export default function ProductPurchaseSection({
 
       {/* 8. Description */}
       <div className="mb-6 text-sm text-twom-body leading-relaxed border-t border-zinc-200/60 pt-4">
-        <p>{product.description || "No description available for this piece."}</p>
+        <p>
+          {product.description || "No description available for this piece."}
+        </p>
       </div>
 
       {/* 9. Full-Width Add to Cart Button (With Shopping Cart Icon) */}
@@ -374,7 +389,8 @@ export default function ProductPurchaseSection({
       {/* 11. Sample Catalog Preview Banner */}
       {isSample && (
         <p className="text-[11px] uppercase tracking-wider text-zinc-400 mt-4 text-center">
-          Catalog Preview — publish matching inventory in Admin for live checkout
+          Catalog Preview — publish matching inventory in Admin for live
+          checkout
         </p>
       )}
     </div>
