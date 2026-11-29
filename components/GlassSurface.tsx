@@ -455,7 +455,7 @@ const LINE = {
 const GLOW = {
   svg: 'light-dark(color-mix(in oklch, black, transparent 90%), color-mix(in oklch, white, transparent 85%))',
   fallback:
-    'light-dark(color-mix(in oklch, white, transparent 72%), color-mix(in oklch, white, transparent 90%))',
+    'light-dark(color-mix(in oklch, black, transparent 89%), color-mix(in oklch, white, transparent 85%))',
 };
 
 const SVG_SHADOW = [
@@ -470,10 +470,12 @@ const SVG_SHADOW = [
 ].join(', ');
 
 const FALLBACK_SHADOW = [
-  'inset 0 1px 0 0 light-dark(hsl(0 0% 100% / 0.85), hsl(0 0% 100% / 0.3))',
-  'inset 0 -1px 0 0 light-dark(hsl(0 0% 100% / 0.35), hsl(0 0% 100% / 0.08))',
-  '0 0 2px 1px light-dark(color-mix(in oklch, black, transparent 88%), color-mix(in oklch, white, transparent 72%)) inset',
-  '0 0 12px 3px light-dark(color-mix(in oklch, white, transparent 72%), color-mix(in oklch, white, transparent 90%)) inset',
+  'inset 0 1.5px 0 0 light-dark(hsl(0 0% 100% / 0.9), hsl(0 0% 100% / 0.32))',
+  'inset 0 -1px 0 0 light-dark(hsl(0 0% 100% / 0.45), hsl(0 0% 100% / 0.1))',
+  '0 0 2px 1px light-dark(color-mix(in oklch, black, transparent 84%), color-mix(in oklch, white, transparent 68%)) inset',
+  '0 0 10px 4px light-dark(color-mix(in oklch, black, transparent 89%), color-mix(in oklch, white, transparent 85%)) inset',
+  '0px 4px 16px rgba(17, 17, 26, 0.06) inset',
+  '0px 8px 24px rgba(17, 17, 26, 0.05) inset',
   '0px 4px 16px rgba(17, 17, 26, 0.06)',
   '0px 8px 24px rgba(17, 17, 26, 0.06)',
   '0px 16px 56px rgba(17, 17, 26, 0.06)',
@@ -1079,7 +1081,7 @@ const GlassSurface = ({
   const frost = backdropTint
     ? backdropTint
     : blurSupported
-      ? `light-dark(hsl(0 0% 100% / ${0.12 + safeBackgroundOpacity * 0.5}), hsl(0 0% 100% / ${0.04 + safeBackgroundOpacity * 0.3}))`
+      ? `linear-gradient(180deg, light-dark(hsl(0 0% 100% / ${0.42 + safeBackgroundOpacity * 0.4}), hsl(0 0% 100% / ${0.12 + safeBackgroundOpacity * 0.25})) 0%, light-dark(hsl(0 0% 100% / ${0.1 + safeBackgroundOpacity * 0.45}), hsl(0 0% 100% / ${0.03 + safeBackgroundOpacity * 0.25})) 50%, light-dark(rgba(17, 17, 26, 0.035), rgba(0, 0, 0, 0.12)) 100%)`
       : 'light-dark(hsl(0 0% 100% / 0.72), hsl(0 0% 12% / 0.72))';
   const fallbackFilter = `blur(12px) saturate(${saturation * 1.4}) brightness(1.04)`;
 
