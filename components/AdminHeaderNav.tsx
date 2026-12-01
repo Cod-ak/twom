@@ -1,205 +1,69 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { adminSignOut } from "@/app/admin/(dashboard)/actions";
 
+export type AdminNavTab =
+  | "overview"
+  | "products"
+  | "orders"
+  | "promos"
+  | "customers"
+  | "hero";
+
 interface AdminHeaderNavProps {
-  currentTab?: "overview" | "products" | "orders" | "hero" | "customers" | "promos";
+  currentTab?: AdminNavTab;
   userEmail?: string;
+  pendingOrdersCount?: number;
+  onSelectTab?: (tab: AdminNavTab) => void;
 }
 
-const ADMIN_NAV_ITEMS = [
-  {
-    id: "overview",
-    href: "/admin",
-    label: "Overview",
-    description: "Revenue, daily sales & atelier performance",
-    badge: "Dashboard",
-  },
-  {
-    id: "products",
-    href: "/admin/products",
-    label: "All Products",
-    description: "Piece catalogue, campaign banners & featured pinning",
-    badge: "Inventory",
-  },
-  {
-    id: "orders",
-    href: "/admin/orders",
-    label: "Orders",
-    description: "Fulfillment, courier waybills & delivery updates",
-    badge: "Fulfillment",
-  },
-  {
-    id: "promos",
-    href: "/admin/promos",
-    label: "Promo Codes",
-    description: "Discount campaigns, limits & thresholds",
-    badge: "Promotions",
-  },
-  {
-    id: "customers",
-    href: "/admin/customers",
-    label: "Customers",
-    description: "Client profiles & lifetime purchase history",
-    badge: "CRM",
-  },
-  {
-    id: "hero",
-    href: "/admin/hero",
-    label: "Hero CMS",
-    description: "Homepage campaign video & showcase banners",
-    badge: "CMS",
-  },
-] as const;
+const ADMIN_NAV_ITEMS: Array<{
+  id: AdminNavTab;
+  href: string;
+  label: string;
+}> = [
+  { id: "overview", href: "/admin", label: "Overview" },
+  { id: "products", href: "/admin/products", label: "Products" },
+  { id: "orders", href: "/admin/orders", label: "Orders" },
+  { id: "promos", href: "/admin/promos", label: "Promos" },
+  { id: "customers", href: "/admin/customers", label: "Customers" },
+  { id: "hero", href: "/admin/hero", label: "Hero" },
+];
 
 export default function AdminHeaderNav({
   currentTab = "overview",
   userEmail,
+  pendingOrdersCount,
+  onSelectTab,
 }: AdminHeaderNavProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  const activeItem =
-    ADMIN_NAV_ITEMS.find((item) => item.id === currentTab) || ADMIN_NAV_ITEMS[0];
-
-  // Close dropdown on click outside or escape key
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      document.addEventListener("keydown", handleEscape);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, [isOpen]);
-
   return (
-    <header className="mb-6 pb-5 border-b border-zinc-200">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* Left Side: Brand Title & Workspace Dropdown Switcher */}
-        <div>
+    <header className="mb-5 pb-4 border-b border-zinc-200/80 space-y-3.5">
+      {/* Top Row: Portal Title + Utility Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
           <span className="text-[10px] uppercase tracking-[0.25em] text-twom-muted font-mono block">
             Atelier Management
           </span>
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 mt-0.5">
+          <div className="flex items-baseline flex-wrap gap-x-2.5 gap-y-0.5 mt-0.5">
             <h1 className="font-zodiak text-2xl sm:text-3xl text-twom-title leading-tight">
               Admin Portal
             </h1>
-
-            <span className="text-zinc-300 text-lg font-light">/</span>
-
-            {/* Minimalist Dropdown Switcher */}
-            <div className="relative" ref={dropdownRef}>
-              <button
-                type="button"
-                onClick={() => setIsOpen(!isOpen)}
-                className="inline-flex items-center gap-2 bg-white hover:bg-zinc-50 border border-zinc-300 hover:border-black px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs uppercase tracking-wider font-bold text-black transition-all shadow-xs cursor-pointer"
-                aria-expanded={isOpen}
-                aria-haspopup="true"
-              >
-                <span>{activeItem.label}</span>
-                <span className="text-[9px] text-zinc-500 font-mono tracking-widest font-normal bg-zinc-100 px-1.5 py-0.5 rounded-sm">
-                  {activeItem.badge}
-                </span>
-                <svg
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={`text-zinc-500 transition-transform duration-200 ${
-                    isOpen ? "rotate-180" : ""
-                  }`}
-                >
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </button>
-
-              {/* Dropdown Floating Menu */}
-              {isOpen && (
-                <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 bg-white border border-zinc-200 rounded-2xl shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
-                  <div className="px-3.5 py-1.5 border-b border-zinc-100 mb-1">
-                    <span className="text-[9px] uppercase font-mono tracking-widest text-zinc-400">
-                      Switch Workspace Section
-                    </span>
-                  </div>
-                  {ADMIN_NAV_ITEMS.map((item) => {
-                    const isActive = item.id === currentTab;
-                    return (
-                      <Link
-                        key={item.id}
-                        href={item.href}
-                        onClick={() => setIsOpen(false)}
-                        className={`flex items-start justify-between gap-3 px-3.5 py-2.5 hover:bg-zinc-50 transition-colors ${
-                          isActive ? "bg-zinc-50/90" : ""
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`text-xs uppercase tracking-wider ${
-                                isActive
-                                  ? "font-black text-black"
-                                  : "font-medium text-zinc-700"
-                              }`}
-                            >
-                              {item.label}
-                            </span>
-                            {isActive && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-black" />
-                            )}
-                          </div>
-                          <p className="text-[11px] text-zinc-400 truncate mt-0.5 font-normal">
-                            {item.description}
-                          </p>
-                        </div>
-                        <span className="text-[9px] font-mono text-zinc-400 bg-zinc-100 px-1.5 py-0.5 rounded-sm shrink-0 self-center">
-                          {item.badge}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            {userEmail && (
+              <span className="text-[11px] text-twom-muted font-mono truncate max-w-[230px] sm:max-w-none">
+                · {userEmail}
+              </span>
+            )}
           </div>
-
-          {userEmail && (
-            <p className="text-[11px] text-twom-muted font-mono mt-1.5">
-              Signed in as {userEmail}
-            </p>
-          )}
         </div>
 
-        {/* Right Side: Quick Action Links & Logout */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
           <Link
             href="/products"
             target="_blank"
             rel="noreferrer"
-            className="px-3 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs uppercase tracking-wider text-twom-muted hover:text-black border border-zinc-200 hover:border-black transition-colors"
+            className="px-3 py-1.5 rounded-full text-[11px] uppercase tracking-wider font-medium text-zinc-700 hover:text-black bg-white/80 border border-zinc-200 hover:border-black transition-colors"
           >
             Live Store ↗
           </Link>
@@ -209,7 +73,7 @@ export default function AdminHeaderNav({
             target="_blank"
             rel="noreferrer"
             title="Open Vercel Web Analytics"
-            className="px-3 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs uppercase tracking-wider text-twom-muted hover:text-black border border-zinc-200 hover:border-black transition-colors"
+            className="px-3 py-1.5 rounded-full text-[11px] uppercase tracking-wider font-medium text-zinc-700 hover:text-black bg-white/80 border border-zinc-200 hover:border-black transition-colors"
           >
             Analytics ↗
           </a>
@@ -217,13 +81,92 @@ export default function AdminHeaderNav({
           <form action={adminSignOut}>
             <button
               type="submit"
-              className="px-3 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs uppercase tracking-wider text-zinc-600 border border-zinc-300 hover:text-black hover:border-black transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-full text-[11px] uppercase tracking-wider font-medium text-zinc-600 bg-white/80 border border-zinc-300 hover:text-black hover:border-black transition-colors cursor-pointer"
             >
               Log Out
             </button>
           </form>
         </div>
       </div>
+
+      {/* 1-Tap Scrollable Pill Navigation Bar (Works across Mobile & Desktop) */}
+      <nav
+        aria-label="Admin workspace sections"
+        data-lenis-prevent-horizontal
+        className="w-full overflow-x-auto no-scrollbar -mx-1 px-1 py-0.5"
+      >
+        <div className="inline-flex sm:flex items-center gap-1 p-1.5 rounded-full bg-white/80 backdrop-blur-md border border-zinc-200/90 shadow-[0_6px_24px_rgba(0,0,0,0.05)] min-w-full sm:min-w-0 sm:w-fit">
+          {ADMIN_NAV_ITEMS.map((item) => {
+            const isActive = item.id === currentTab;
+            const showCount =
+              item.id === "orders" &&
+              typeof pendingOrdersCount === "number" &&
+              pendingOrdersCount > 0;
+
+            const pillClasses = `relative shrink-0 h-8 px-4 rounded-full font-nippo italic uppercase tracking-wider text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+              isActive
+                ? "text-[#111111]"
+                : "text-[#52525b] hover:text-[#111111]"
+            }`;
+
+            const pillContent = (
+              <>
+                {isActive && (
+                  <motion.span
+                    layoutId="admin-nav-active-pill"
+                    className="absolute inset-0 rounded-full bg-[#ffce27]"
+                    style={{
+                      boxShadow: "0 4px 14px rgba(255, 206, 39, 0.45)",
+                    }}
+                    transition={{
+                      type: "spring",
+                      duration: 0.35,
+                      bounce: 0.18,
+                    }}
+                  />
+                )}
+                <span className="relative z-10">{item.label}</span>
+                {showCount && (
+                  <span
+                    className={`relative z-10 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono not-italic font-bold ${
+                      isActive
+                        ? "bg-black text-[#ffce27]"
+                        : "bg-black text-white"
+                    }`}
+                  >
+                    {pendingOrdersCount}
+                  </span>
+                )}
+              </>
+            );
+
+            if (onSelectTab) {
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectTab(item.id)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={pillClasses}
+                >
+                  {pillContent}
+                </button>
+              );
+            }
+
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={pillClasses}
+              >
+                {pillContent}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </header>
   );
 }

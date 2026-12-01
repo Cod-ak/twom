@@ -105,21 +105,21 @@ export default function AdminCustomersTable({
   return (
     <div className="space-y-6">
       {/* 1. Client Metrics Overview Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 border border-zinc-200 rounded-xl shadow-xs">
-          <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-twom-muted block">
-            Total Client Accounts
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white p-4 sm:p-5 border border-zinc-200 rounded-2xl shadow-2xs">
+          <span className="text-[10px] uppercase tracking-[0.18em] font-mono text-twom-muted block">
+            Total Accounts
           </span>
           <p className="font-zodiak text-2xl sm:text-3xl font-bold text-twom-title mt-1.5">
             {totalDirectory}
           </p>
           <p className="text-[11px] text-zinc-400 mt-0.5 font-mono">
-            Registered accounts & guest buyers
+            Members &amp; guests
           </p>
         </div>
 
-        <div className="bg-white p-5 border border-zinc-200 rounded-xl shadow-xs">
-          <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-twom-muted block">
+        <div className="bg-white p-4 sm:p-5 border border-zinc-200 rounded-2xl shadow-2xs">
+          <span className="text-[10px] uppercase tracking-[0.18em] font-mono text-twom-muted block">
             Paying Clients
           </span>
           <p className="font-zodiak text-2xl sm:text-3xl font-bold text-twom-title mt-1.5">
@@ -127,32 +127,32 @@ export default function AdminCustomersTable({
           </p>
           <p className="text-[11px] text-emerald-700 font-medium mt-0.5 font-mono">
             {totalDirectory > 0
-              ? `${Math.round((payingCustomers / totalDirectory) * 100)}% conversion rate`
+              ? `${Math.round((payingCustomers / totalDirectory) * 100)}% conv.`
               : "0%"}
           </p>
         </div>
 
-        <div className="bg-white p-5 border border-zinc-200 rounded-xl shadow-xs">
-          <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-twom-muted block">
-            Lifetime Sales Volume
+        <div className="bg-white p-4 sm:p-5 border border-zinc-200 rounded-2xl shadow-2xs">
+          <span className="text-[10px] uppercase tracking-[0.18em] font-mono text-twom-muted block">
+            Lifetime Volume
           </span>
-          <p className="font-zodiak text-2xl sm:text-3xl font-bold text-twom-title mt-1.5">
+          <p className="font-zodiak text-xl sm:text-3xl font-bold text-twom-title mt-1.5 truncate">
             {formatNaira(totalVolume)}
           </p>
           <p className="text-[11px] text-zinc-400 mt-0.5 font-mono">
-            Across {totalOrders} total orders
+            {totalOrders} orders
           </p>
         </div>
 
-        <div className="bg-white p-5 border border-zinc-200 rounded-xl shadow-xs">
-          <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-twom-muted block">
-            Average Order Value (AOV)
+        <div className="bg-white p-4 sm:p-5 border border-zinc-200 rounded-2xl shadow-2xs">
+          <span className="text-[10px] uppercase tracking-[0.18em] font-mono text-twom-muted block">
+            Avg. Order
           </span>
-          <p className="font-zodiak text-2xl sm:text-3xl font-bold text-twom-title mt-1.5">
+          <p className="font-zodiak text-xl sm:text-3xl font-bold text-twom-title mt-1.5 truncate">
             {formatNaira(aov)}
           </p>
           <p className="text-[11px] text-zinc-400 mt-0.5 font-mono">
-            Per fulfilled transaction
+            Per order
           </p>
         </div>
       </div>
@@ -253,140 +253,207 @@ export default function AdminCustomersTable({
         </div>
       </div>
 
-      {/* 3. Customer Directory Table */}
-      <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-xs">
-        {filteredCustomers.length === 0 ? (
-          <div className="p-12 text-center">
-            <p className="text-twom-muted text-sm">No clients match your filter.</p>
-            <button
-              onClick={() => {
-                setSearch("");
-                setTierFilter("all");
-              }}
-              className="mt-2 text-xs font-mono uppercase tracking-wider text-black underline underline-offset-4 hover:opacity-75"
-            >
-              Clear filters
-            </button>
+      {/* 3. Customer Directory (Mobile Cards + Desktop Table) */}
+      {filteredCustomers.length === 0 ? (
+        <div className="bg-white border border-zinc-200 rounded-2xl p-12 text-center shadow-2xs">
+          <p className="text-twom-muted text-sm">No clients match your filter.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setTierFilter("all");
+            }}
+            className="mt-2 text-xs font-mono uppercase tracking-wider text-black underline underline-offset-4 hover:opacity-75 cursor-pointer"
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* Mobile Client Cards */}
+          <div className="md:hidden flex flex-col gap-3">
+            {filteredCustomers.map((customer) => {
+              const isVip = customer.lifetime_spend >= VIP_THRESHOLD_KOBO;
+              const isRepeat = customer.orders_count >= 2;
+              const initials = customer.name
+                ? customer.name
+                    .split(" ")
+                    .map((n) => n[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase()
+                : customer.email.slice(0, 2).toUpperCase();
+
+              return (
+                <button
+                  key={customer.id}
+                  type="button"
+                  onClick={() => setSelectedCustomer(customer)}
+                  className="w-full text-left bg-white border border-zinc-200/90 rounded-2xl p-4 shadow-2xs hover:border-black transition-colors cursor-pointer space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center font-mono text-[11px] font-bold text-zinc-700 shrink-0">
+                        {initials}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-twom-title truncate">
+                          {customer.name}
+                        </p>
+                        <p className="text-[11px] text-zinc-400 font-mono truncate">
+                          {customer.email}
+                        </p>
+                      </div>
+                    </div>
+
+                    {isVip ? (
+                      <span className="shrink-0 text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-[#ffce27] text-black">
+                        ⭐ VIP
+                      </span>
+                    ) : isRepeat ? (
+                      <span className="shrink-0 text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        Repeat
+                      </span>
+                    ) : customer.orders_count === 1 ? (
+                      <span className="shrink-0 text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                        1st Buy
+                      </span>
+                    ) : (
+                      <span className="shrink-0 text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-500">
+                        Lead
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100 text-xs">
+                    <span className="font-mono text-zinc-500 text-[11px]">
+                      {customer.orders_count}{" "}
+                      {customer.orders_count === 1 ? "order" : "orders"} ·{" "}
+                      {formatDate(customer.last_order_date || customer.first_seen)}
+                    </span>
+                    <span className="font-zodiak font-bold text-sm text-twom-title">
+                      {formatNaira(customer.lifetime_spend)}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50/50 text-[10px] uppercase tracking-widest text-twom-muted font-mono">
-                  <th className="py-3.5 px-4 font-normal">Client</th>
-                  <th className="py-3.5 px-4 font-normal">Status</th>
-                  <th className="py-3.5 px-4 font-normal">Account</th>
-                  <th className="py-3.5 px-4 font-normal">Orders</th>
-                  <th className="py-3.5 px-4 font-normal">Lifetime Spend</th>
-                  <th className="py-3.5 px-4 font-normal">Last Active</th>
-                  <th className="py-3.5 px-4 font-normal text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 text-xs">
-                {filteredCustomers.map((customer) => {
-                  const isVip = customer.lifetime_spend >= VIP_THRESHOLD_KOBO;
-                  const isRepeat = customer.orders_count >= 2;
-                  const initials = customer.name
-                    ? customer.name
-                        .split(" ")
-                        .map((n) => n[0])
-                        .join("")
-                        .slice(0, 2)
-                        .toUpperCase()
-                    : customer.email.slice(0, 2).toUpperCase();
 
-                  return (
-                    <tr
-                      key={customer.id}
-                      className="hover:bg-zinc-50/70 transition-colors cursor-pointer"
-                      onClick={() => setSelectedCustomer(customer)}
-                    >
-                      {/* Name & Avatar */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center font-mono text-[11px] font-bold text-zinc-700 shrink-0">
-                            {initials}
+          {/* Desktop Table */}
+          <div className="hidden md:block bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-zinc-200 bg-zinc-50/50 text-[10px] uppercase tracking-widest text-twom-muted font-mono">
+                    <th className="py-3.5 px-4 font-normal">Client</th>
+                    <th className="py-3.5 px-4 font-normal">Status</th>
+                    <th className="py-3.5 px-4 font-normal">Account</th>
+                    <th className="py-3.5 px-4 font-normal">Orders</th>
+                    <th className="py-3.5 px-4 font-normal">Lifetime Spend</th>
+                    <th className="py-3.5 px-4 font-normal">Last Active</th>
+                    <th className="py-3.5 px-4 font-normal text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 text-xs">
+                  {filteredCustomers.map((customer) => {
+                    const isVip = customer.lifetime_spend >= VIP_THRESHOLD_KOBO;
+                    const isRepeat = customer.orders_count >= 2;
+                    const initials = customer.name
+                      ? customer.name
+                          .split(" ")
+                          .map((n) => n[0])
+                          .join("")
+                          .slice(0, 2)
+                          .toUpperCase()
+                      : customer.email.slice(0, 2).toUpperCase();
+
+                    return (
+                      <tr
+                        key={customer.id}
+                        className="hover:bg-zinc-50/70 transition-colors cursor-pointer"
+                        onClick={() => setSelectedCustomer(customer)}
+                      >
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center font-mono text-[11px] font-bold text-zinc-700 shrink-0">
+                              {initials}
+                            </div>
+                            <div>
+                              <p className="font-medium text-twom-title">
+                                {customer.name}
+                              </p>
+                              <p className="text-[11px] text-zinc-400 font-mono">
+                                {customer.email}
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <p className="font-medium text-twom-title">
-                              {customer.name}
-                            </p>
-                            <p className="text-[11px] text-zinc-400 font-mono">
-                              {customer.email}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      {/* Tier Badge */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {isVip ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                            ⭐ VIP Client
-                          </span>
-                        ) : isRepeat ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                            Repeat Buyer
-                          </span>
-                        ) : customer.orders_count === 1 ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                            1st Purchase
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-500">
-                            Lead
-                          </span>
-                        )}
-                      </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          {isVip ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                              ⭐ VIP Client
+                            </span>
+                          ) : isRepeat ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              Repeat Buyer
+                            </span>
+                          ) : customer.orders_count === 1 ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                              1st Purchase
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-500">
+                              Lead
+                            </span>
+                          )}
+                        </td>
 
-                      {/* Account Type */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-zinc-500 font-mono text-[11px]">
-                        {customer.is_registered ? (
-                          <span className="text-zinc-800 font-medium">
-                            ✓ Member
-                          </span>
-                        ) : (
-                          <span className="text-zinc-400">Guest</span>
-                        )}
-                      </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap text-zinc-500 font-mono text-[11px]">
+                          {customer.is_registered ? (
+                            <span className="text-zinc-800 font-medium">
+                              ✓ Member
+                            </span>
+                          ) : (
+                            <span className="text-zinc-400">Guest</span>
+                          )}
+                        </td>
 
-                      {/* Order Count */}
-                      <td className="py-3.5 px-4 whitespace-nowrap font-medium text-twom-title">
-                        {customer.orders_count}{" "}
-                        {customer.orders_count === 1 ? "order" : "orders"}
-                      </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap font-medium text-twom-title">
+                          {customer.orders_count}{" "}
+                          {customer.orders_count === 1 ? "order" : "orders"}
+                        </td>
 
-                      {/* Lifetime Spend */}
-                      <td className="py-3.5 px-4 whitespace-nowrap font-zodiak text-sm font-bold text-twom-title">
-                        {formatNaira(customer.lifetime_spend)}
-                      </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap font-zodiak text-sm font-bold text-twom-title">
+                          {formatNaira(customer.lifetime_spend)}
+                        </td>
 
-                      {/* Last Active */}
-                      <td className="py-3.5 px-4 whitespace-nowrap font-mono text-zinc-500 text-[11px]">
-                        {formatDate(customer.last_order_date || customer.first_seen)}
-                      </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap font-mono text-zinc-500 text-[11px]">
+                          {formatDate(customer.last_order_date || customer.first_seen)}
+                        </td>
 
-                      {/* Action */}
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedCustomer(customer);
-                          }}
-                          className="text-xs text-twom-title font-medium border border-zinc-200 hover:border-black px-3 py-1.5 rounded transition-colors"
-                        >
-                          View Details →
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedCustomer(customer);
+                            }}
+                            className="text-xs text-twom-title font-medium border border-zinc-200 hover:border-black px-3 py-1.5 rounded transition-colors"
+                          >
+                            View Details →
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        )}
-      </div>
+        </>
+      )}
 
       {/* 4. Customer Profile & Order History Modal / Drawer */}
       {selectedCustomer && (

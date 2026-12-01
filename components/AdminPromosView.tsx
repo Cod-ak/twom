@@ -15,6 +15,7 @@ interface AdminPromosViewProps {
 
 export default function AdminPromosView({ initialPromos }: AdminPromosViewProps) {
   const [promos, setPromos] = useState<PromoCode[]>(initialPromos);
+  const [nowMs] = useState<number>(() => Date.now());
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
@@ -109,50 +110,50 @@ export default function AdminPromosView({ initialPromos }: AdminPromosViewProps)
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-5 border border-zinc-200 rounded-xl shadow-xs">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div className="bg-white p-4 sm:p-5 border border-zinc-200 rounded-2xl shadow-2xs">
           <span className="text-[10px] uppercase font-mono tracking-widest text-zinc-400 block mb-1">
-            Active Campaigns
+            Active Codes
           </span>
           <p className="text-2xl sm:text-3xl font-black font-nippo text-black">
             {activeCount}
           </p>
           <span className="text-[11px] text-zinc-500 mt-1 block">
-            Currently redeemable codes
+            Redeemable now
           </span>
         </div>
 
-        <div className="bg-white p-5 border border-zinc-200 rounded-xl shadow-xs">
+        <div className="bg-white p-4 sm:p-5 border border-zinc-200 rounded-2xl shadow-2xs">
           <span className="text-[10px] uppercase font-mono tracking-widest text-zinc-400 block mb-1">
-            Total Redemptions
+            Redemptions
           </span>
           <p className="text-2xl sm:text-3xl font-black font-nippo text-emerald-700">
             {totalRedemptions}
           </p>
           <span className="text-[11px] text-zinc-500 mt-1 block">
-            Orders completed with promos
+            Completed orders
           </span>
         </div>
 
-        <div className="bg-white p-5 border border-zinc-200 rounded-xl shadow-xs flex flex-col justify-between">
-          <span className="text-[10px] uppercase font-mono tracking-widest text-zinc-400 block mb-1">
+        <div className="col-span-2 sm:col-span-1 bg-white p-4 sm:p-5 border border-zinc-200 rounded-2xl shadow-2xs flex flex-col justify-between">
+          <span className="text-[10px] uppercase font-mono tracking-widest text-zinc-400 block mb-2">
             Quick Action
           </span>
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
-            className="w-full bg-black text-white hover:bg-zinc-800 py-2.5 px-4 rounded-lg text-xs uppercase tracking-wider font-medium transition-colors cursor-pointer"
+            className="w-full bg-[#ffce27] text-black hover:brightness-95 py-2.5 px-4 rounded-full text-xs uppercase tracking-wider font-bold transition-all shadow-[0_4px_12px_rgba(255,206,39,0.4)] cursor-pointer"
           >
-            + Create New Promo Code
+            + Create Promo Code
           </button>
         </div>
       </div>
 
-      {/* Promo Codes Table */}
-      <div className="bg-white border border-zinc-200 rounded-xl shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-zinc-100 flex items-center justify-between">
+      {/* Promo Codes List (Mobile Cards + Desktop Table) */}
+      <div className="bg-white border border-zinc-200 rounded-2xl shadow-2xs overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-zinc-100 flex items-center justify-between">
           <div>
             <h3 className="font-zodiak text-xl text-twom-title">
               Atelier Promo Codes
@@ -161,139 +162,221 @@ export default function AdminPromosView({ initialPromos }: AdminPromosViewProps)
               Manage discount campaigns, minimum thresholds, and redemption caps.
             </p>
           </div>
-          <span className="text-xs font-mono text-zinc-400">
+          <span className="text-xs font-mono text-zinc-400 shrink-0">
             {promos.length} {promos.length === 1 ? "Code" : "Codes"}
           </span>
         </div>
 
         {promos.length === 0 ? (
           <div className="py-16 text-center text-zinc-400 text-xs uppercase tracking-widest">
-            No promo codes created yet. Click &quot;+ Create New Promo Code&quot; to begin.
+            No promo codes created yet. Click &quot;+ Create Promo Code&quot; to begin.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-zinc-100 bg-zinc-50/60 font-mono uppercase tracking-wider text-[10px] text-zinc-500">
-                  <th className="py-3 px-5">Code</th>
-                  <th className="py-3 px-4">Discount</th>
-                  <th className="py-3 px-4">Min. Order</th>
-                  <th className="py-3 px-4">Usage</th>
-                  <th className="py-3 px-4">Expires</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 text-zinc-700">
-                {promos.map((promo) => {
-                  const isExpired =
-                    promo.expires_at &&
-                    new Date(promo.expires_at).getTime() < Date.now();
-                  const isMaxedOut =
-                    typeof promo.max_uses === "number" &&
-                    promo.max_uses > 0 &&
-                    promo.used_count >= promo.max_uses;
+          <>
+            {/* Mobile Promo Cards */}
+            <div className="md:hidden divide-y divide-zinc-100">
+              {promos.map((promo) => {
+                const isExpired =
+                  promo.expires_at &&
+                  new Date(promo.expires_at).getTime() < nowMs;
+                const isMaxedOut =
+                  typeof promo.max_uses === "number" &&
+                  promo.max_uses > 0 &&
+                  promo.used_count >= promo.max_uses;
+                const discountDisplay =
+                  promo.discount_type === "percentage"
+                    ? `${promo.discount_value}% OFF`
+                    : `${formatNaira(promo.discount_value)} OFF`;
+                const isLive = promo.is_active && !isExpired && !isMaxedOut;
 
-                  const discountDisplay =
-                    promo.discount_type === "percentage"
-                      ? `${promo.discount_value}% OFF`
-                      : `${formatNaira(promo.discount_value)} OFF`;
+                return (
+                  <div key={promo.id} className="p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-mono font-bold text-sm text-black tracking-wider bg-zinc-100 px-2.5 py-0.5 rounded-md border border-zinc-200">
+                          {promo.code}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(promo.code)}
+                          className="text-[11px] text-zinc-500 hover:text-black cursor-pointer"
+                        >
+                          {copiedCode === promo.code ? "✓ Copied" : "Copy"}
+                        </button>
+                      </div>
 
-                  return (
-                    <tr
-                      key={promo.id}
-                      className="hover:bg-zinc-50/50 transition-colors"
-                    >
-                      <td className="py-4 px-5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-sm text-black tracking-wider bg-zinc-100 px-2.5 py-1 rounded-sm border border-zinc-200">
-                            {promo.code}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(promo.code)}
-                            title="Copy Code"
-                            className="text-[11px] text-zinc-400 hover:text-black transition-colors cursor-pointer"
-                          >
-                            {copiedCode === promo.code ? "✓ Copied" : "Copy"}
-                          </button>
-                        </div>
-                      </td>
+                      <button
+                        type="button"
+                        onClick={() => handleToggle(promo)}
+                        disabled={isPending}
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider font-bold cursor-pointer ${
+                          isLive
+                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                            : "bg-zinc-100 text-zinc-500 border border-zinc-200"
+                        }`}
+                      >
+                        {isLive ? "Active" : "Disabled"}
+                      </button>
+                    </div>
 
-                      <td className="py-4 px-4 font-bold text-black font-mono">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-mono font-bold text-black">
                         {discountDisplay}
-                      </td>
+                      </span>
+                      <span className="font-mono text-[11px] text-zinc-500">
+                        Used: {promo.used_count} / {promo.max_uses ?? "∞"}
+                      </span>
+                    </div>
 
-                      <td className="py-4 px-4 font-mono text-zinc-600">
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-400">
+                      <span>
+                        Min:{" "}
                         {promo.min_order_amount && promo.min_order_amount > 0
                           ? formatNaira(promo.min_order_amount)
                           : "None"}
-                      </td>
+                        {promo.expires_at
+                          ? ` · Exp ${new Date(promo.expires_at).toLocaleDateString("en-NG", { month: "short", day: "numeric" })}`
+                          : ""}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(promo)}
+                        disabled={isPending}
+                        className="text-rose-600 hover:text-rose-900 cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
-                      <td className="py-4 px-4">
-                        <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                          <span className="font-bold text-black">
-                            {promo.used_count}
-                          </span>
-                          <span className="text-zinc-400">
-                            / {promo.max_uses ? promo.max_uses : "∞"}
-                          </span>
-                        </div>
-                        {isMaxedOut && (
-                          <span className="text-[9px] uppercase font-mono text-rose-600 font-bold block mt-0.5">
-                            Limit Reached
-                          </span>
-                        )}
-                      </td>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-zinc-100 bg-zinc-50/60 font-mono uppercase tracking-wider text-[10px] text-zinc-500">
+                    <th className="py-3 px-5">Code</th>
+                    <th className="py-3 px-4">Discount</th>
+                    <th className="py-3 px-4">Min. Order</th>
+                    <th className="py-3 px-4">Usage</th>
+                    <th className="py-3 px-4">Expires</th>
+                    <th className="py-3 px-4 text-center">Status</th>
+                    <th className="py-3 px-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 text-zinc-700">
+                  {promos.map((promo) => {
+                    const isExpired =
+                      promo.expires_at &&
+                      new Date(promo.expires_at).getTime() < nowMs;
+                    const isMaxedOut =
+                      typeof promo.max_uses === "number" &&
+                      promo.max_uses > 0 &&
+                      promo.used_count >= promo.max_uses;
 
-                      <td className="py-4 px-4 font-mono text-[11px]">
-                        {promo.expires_at ? (
-                          <span className={isExpired ? "text-rose-600 font-bold" : "text-zinc-600"}>
-                            {new Date(promo.expires_at).toLocaleDateString("en-NG", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
-                            {isExpired && " (Expired)"}
-                          </span>
-                        ) : (
-                          <span className="text-zinc-400">No Expiry</span>
-                        )}
-                      </td>
+                    const discountDisplay =
+                      promo.discount_type === "percentage"
+                        ? `${promo.discount_value}% OFF`
+                        : `${formatNaira(promo.discount_value)} OFF`;
 
-                      <td className="py-4 px-4 text-center">
-                        <button
-                          type="button"
-                          onClick={() => handleToggle(promo)}
-                          disabled={isPending}
-                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider font-bold cursor-pointer transition-colors ${
-                            promo.is_active && !isExpired && !isMaxedOut
-                              ? "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
-                              : "bg-zinc-100 text-zinc-500 border border-zinc-200 hover:bg-zinc-200"
-                          }`}
-                        >
-                          {promo.is_active && !isExpired && !isMaxedOut
-                            ? "Active"
-                            : "Disabled"}
-                        </button>
-                      </td>
+                    return (
+                      <tr
+                        key={promo.id}
+                        className="hover:bg-zinc-50/50 transition-colors"
+                      >
+                        <td className="py-4 px-5">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-sm text-black tracking-wider bg-zinc-100 px-2.5 py-1 rounded-sm border border-zinc-200">
+                              {promo.code}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(promo.code)}
+                              title="Copy Code"
+                              className="text-[11px] text-zinc-400 hover:text-black transition-colors cursor-pointer"
+                            >
+                              {copiedCode === promo.code ? "✓ Copied" : "Copy"}
+                            </button>
+                          </div>
+                        </td>
 
-                      <td className="py-4 px-5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(promo)}
-                          disabled={isPending}
-                          className="text-[11px] font-mono text-rose-600 hover:text-rose-900 transition-colors cursor-pointer"
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        <td className="py-4 px-4 font-bold text-black font-mono">
+                          {discountDisplay}
+                        </td>
+
+                        <td className="py-4 px-4 font-mono text-zinc-600">
+                          {promo.min_order_amount && promo.min_order_amount > 0
+                            ? formatNaira(promo.min_order_amount)
+                            : "None"}
+                        </td>
+
+                        <td className="py-4 px-4">
+                          <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                            <span className="font-bold text-black">
+                              {promo.used_count}
+                            </span>
+                            <span className="text-zinc-400">
+                              / {promo.max_uses ? promo.max_uses : "∞"}
+                            </span>
+                          </div>
+                          {isMaxedOut && (
+                            <span className="text-[9px] uppercase font-mono text-rose-600 font-bold block mt-0.5">
+                              Limit Reached
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="py-4 px-4 font-mono text-[11px]">
+                          {promo.expires_at ? (
+                            <span className={isExpired ? "text-rose-600 font-bold" : "text-zinc-600"}>
+                              {new Date(promo.expires_at).toLocaleDateString("en-NG", {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}
+                              {isExpired && " (Expired)"}
+                            </span>
+                          ) : (
+                            <span className="text-zinc-400">No Expiry</span>
+                          )}
+                        </td>
+
+                        <td className="py-4 px-4 text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleToggle(promo)}
+                            disabled={isPending}
+                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider font-bold cursor-pointer transition-colors ${
+                              promo.is_active && !isExpired && !isMaxedOut
+                                ? "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
+                                : "bg-zinc-100 text-zinc-500 border border-zinc-200 hover:bg-zinc-200"
+                            }`}
+                          >
+                            {promo.is_active && !isExpired && !isMaxedOut
+                              ? "Active"
+                              : "Disabled"}
+                          </button>
+                        </td>
+
+                        <td className="py-4 px-5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(promo)}
+                            disabled={isPending}
+                            className="text-[11px] font-mono text-rose-600 hover:text-rose-900 transition-colors cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 

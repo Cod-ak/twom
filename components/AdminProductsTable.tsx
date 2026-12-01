@@ -231,9 +231,9 @@ export default function AdminProductsTable({
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`px-3 py-1.5 text-xs uppercase tracking-wider rounded-lg font-medium transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 text-[11px] uppercase tracking-wider rounded-full font-bold transition-all cursor-pointer ${
                   statusFilter === tab.id
-                    ? "bg-black text-white font-bold"
+                    ? "bg-[#ffce27] text-black shadow-[0_4px_12px_rgba(255,206,39,0.4)]"
                     : "bg-white text-zinc-600 border border-zinc-200 hover:border-black"
                 }`}
               >
@@ -254,8 +254,175 @@ export default function AdminProductsTable({
         </div>
       )}
 
-      {/* Table Container */}
-      <div className="w-full overflow-x-auto bg-white border border-zinc-200 rounded-xl shadow-xs">
+      {/* Mobile Product Cards (md:hidden) */}
+      <div className="md:hidden flex flex-col gap-3">
+        {filteredProducts.map((product) => {
+          const isTogglingThis = togglingId === product.id && isPending;
+          const isFeaturingThis = featuringId === product.id && isPending;
+          const isDeletingThis = deletingId === product.id && isPending;
+          const isStockOut = product.stock_quantity <= 0;
+          const isStockLow =
+            product.stock_quantity > 0 && product.stock_quantity < 5;
+          const isBanner = Boolean(product.is_campaign_banner);
+          const isFeatured = !isBanner && Boolean(product.is_featured);
+          const breakdown = bannerBreakdownCounts[product.id];
+
+          return (
+            <div
+              key={product.id}
+              className={`bg-white border border-zinc-200/90 rounded-2xl p-3.5 shadow-2xs space-y-3 ${
+                !product.is_active ? "opacity-65" : ""
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <div className="relative w-14 h-16 rounded-xl bg-zinc-100 overflow-hidden shrink-0 border border-zinc-200/80">
+                  <Image
+                    src={product.image_url || "/TWOM.png"}
+                    alt={product.name}
+                    fill
+                    sizes="56px"
+                    className="object-cover object-center"
+                  />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <Link
+                      href={`/admin/products/${product.id}`}
+                      className="font-bold text-sm text-black leading-snug line-clamp-1 hover:underline"
+                    >
+                      {product.name}
+                    </Link>
+                    <span
+                      className={`shrink-0 px-2 py-0.5 rounded-full text-[9px] uppercase font-bold tracking-wider ${
+                        product.is_active
+                          ? "bg-black text-white"
+                          : "bg-zinc-200 text-zinc-600"
+                      }`}
+                    >
+                      {product.is_active ? "Active" : "Archived"}
+                    </span>
+                  </div>
+
+                  <p className="text-[11px] font-mono text-zinc-500 mt-0.5 truncate">
+                    {product.category} · {product.sku || "NO-SKU"}
+                  </p>
+
+                  <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
+                    <span className="text-sm font-bold text-black">
+                      {formatNaira(product.price)}
+                    </span>
+                    <span className="text-zinc-300">·</span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                        isStockOut
+                          ? "bg-red-50 text-red-700 border border-red-200"
+                          : isStockLow
+                          ? "bg-amber-50 text-amber-800 border border-amber-200"
+                          : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      }`}
+                    >
+                      {product.stock_quantity} left
+                    </span>
+                    {isBanner && (
+                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-zinc-900 text-white font-semibold">
+                        Banner #{product.banner_order ?? 0}
+                      </span>
+                    )}
+                    {isFeatured && (
+                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#ffce27] text-black font-bold">
+                        ★ Featured
+                      </span>
+                    )}
+                  </div>
+
+                  {isBanner && breakdown && (
+                    <p className="text-[10px] font-mono text-zinc-500 mt-1">
+                      {breakdown.apparel} Apparel · {breakdown.accessories}{" "}
+                      Accessories
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100 text-xs">
+                {!isBanner && (
+                  <button
+                    type="button"
+                    disabled={isFeaturingThis}
+                    onClick={() => handleToggleFeatured(product)}
+                    className={`px-2.5 py-1.5 rounded-full border font-bold transition-colors cursor-pointer disabled:opacity-50 ${
+                      isFeatured
+                        ? "bg-[#ffce27] border-black/20 text-black"
+                        : "bg-white border-zinc-200 text-zinc-400"
+                    }`}
+                  >
+                    ★
+                  </button>
+                )}
+
+                <Link
+                  href={`/admin/products/${product.id}`}
+                  className="px-3.5 py-1.5 rounded-full bg-black text-white font-semibold"
+                >
+                  Edit
+                </Link>
+
+                <button
+                  type="button"
+                  disabled={isTogglingThis || isDeletingThis}
+                  onClick={() =>
+                    handleToggleActive(product.id, product.is_active)
+                  }
+                  className={`px-3 py-1.5 rounded-full border font-medium cursor-pointer disabled:opacity-50 ${
+                    product.is_active
+                      ? "border-red-200 text-red-600"
+                      : "border-emerald-200 text-emerald-700"
+                  }`}
+                >
+                  {isTogglingThis
+                    ? "..."
+                    : product.is_active
+                    ? "Archive"
+                    : "Restore"}
+                </button>
+
+                {!product.is_active && (
+                  <button
+                    type="button"
+                    disabled={isDeletingThis || isTogglingThis}
+                    onClick={() => handleDelete(product)}
+                    className="px-3 py-1.5 rounded-full border border-red-300 bg-red-50 text-red-700 font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    {isDeletingThis ? "..." : "Delete"}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        {filteredProducts.length === 0 && (
+          <div className="bg-white border border-zinc-200 rounded-2xl py-12 text-center text-zinc-400">
+            <p className="text-sm">No products found matching your filter.</p>
+            {(search || statusFilter !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("all");
+                }}
+                className="mt-2 text-xs uppercase tracking-wider text-black underline underline-offset-4 cursor-pointer font-bold"
+              >
+                Clear Filters
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table Container */}
+      <div className="hidden md:block w-full overflow-x-auto bg-white border border-zinc-200 rounded-2xl shadow-xs">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="border-b border-zinc-200 bg-zinc-50/80 text-zinc-500 font-mono uppercase tracking-wider">
